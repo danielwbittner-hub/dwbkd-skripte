@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <div class="rollrahmen wand">
+  <div class="wandInhalt" id="wandInhalt">
+    <div class="leiste">
+      <input id="filter" type="text" class="suche" placeholder="Suchen …" title="Filtert nach Name oder Gruppe">
+      <div role="button" tabindex="0" id="bearb" class="knopf klein" title="Bearbeiten: umbenennen, gruppieren, sortieren, entfernen">&#9998;</div>
+    </div>
+    <div class="leiste">
+      <div role="button" tabindex="0" id="addDatei"  class="knopf" title="Eine oder mehrere Skriptdateien hinzufügen (.jsx, .js, .jsxbin, .idjs)">+ Skript</div>
+      <div role="button" tabindex="0" id="addOrdner" class="knopf" title="Alle Skripte eines Ordners hinzufügen (Unterordner werden Gruppen)">+ Ordner</div>
+    </div>
+    <div id="liste"></div>
+    <div class="status" id="status">bereit</div>
+  </div>
+  </div>
+  <script src="index.js"></script>
+</body>
+</html>

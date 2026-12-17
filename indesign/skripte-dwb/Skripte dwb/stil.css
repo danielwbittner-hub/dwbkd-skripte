@@ -1,0 +1,49 @@
+html, body { height: 100%; }
+body { margin: 0; padding: 0; font-size: 11px; color: var(--schrift); -webkit-user-select: none; user-select: none; overflow: hidden; }
+.rollrahmen { position: relative; min-height: 0; }
+.wand { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.wandInhalt { height: 100%; box-sizing: border-box; padding: 6px; overflow-y: auto; }
+
+.leiste { display: flex; flex-wrap: wrap; gap: 4px; }
+.leiste + .leiste { margin-top: 4px; }
+
+.knopf {
+    flex: 1 1 80px; min-width: 60px; height: 24px; padding: 0 6px;
+    font-size: 11px; line-height: 22px; text-align: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; border-radius: 4px;
+    border: 1px solid var(--rand); background-color: var(--knopf); color: var(--schrift);
+    box-sizing: border-box; cursor: pointer;
+}
+.knopf:hover  { background-color: var(--knopf-hell); }
+.knopf:active { background-color: var(--knopf-aktiv); }
+.knopf:focus  { outline: none; border-color: var(--betont); }
+.knopf.klein  { flex: 0 0 auto; min-width: 30px; padding: 0 10px; }
+.knopf.aktiv  { border-color: var(--betont); background-color: var(--knopf-aktiv); }
+.knopf.skript { text-align: left; flex: 1 1 auto; }
+
+input[type="text"] {
+    height: 24px; box-sizing: border-box; padding: 0 6px; font-size: 11px;
+    color: var(--schrift); background-color: var(--feld); border: 1px solid var(--rand); border-radius: 4px;
+}
+input[type="text"]:focus { outline: none; border-color: var(--betont); }
+.suche { flex: 1 1 100px; min-width: 60px; }
+
+.gruppe { margin-top: 8px; font-size: 10px; font-weight: bold; color: var(--schrift-leise); text-transform: uppercase; border-bottom: 1px solid var(--trenner); padding-bottom: 2px; }
+.zeile { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; align-items: center; }
+.zeile .eingabe { flex: 1 1 90px; min-width: 60px; }
+.zeile .knopf.mini { flex: 0 0 auto; min-width: 24px; padding: 0 6px; }
+.leer { margin-top: 10px; color: var(--schrift-leise); font-size: 10px; line-height: 14px; }
+
+.status { margin-top: 8px; height: 13px; font-size: 10px; color: var(--schrift-leise); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.status.fehler { color: var(--fehler); }
+
+html      { --flaeche: #3a3a3a; --feld: #2b2b2b;
+            --knopf: #545454; --knopf-hell: #646464; --knopf-aktiv: #454545;
+            --rand: #7d7d7d; --schrift: #ffffff; --schrift-leise: #d2d2d2;
+            --betont: #2680eb; --betont-rand: #1473e6; --trenner: #555555;
+            --fehler: #ff8080; }
+html.hell { --flaeche: #f2f2f2; --feld: #ffffff;
+            --knopf: #e0e0e0; --knopf-hell: #ececec; --knopf-aktiv: #cccccc;
+            --rand: #9a9a9a; --schrift: #1a1a1a; --schrift-leise: #4a4a4a;
+            --betont: #2680eb; --betont-rand: #1473e6; --trenner: #cfcfcf;
+            --fehler: #c9252d; }
