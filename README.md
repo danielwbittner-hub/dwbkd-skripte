@@ -27,7 +27,7 @@ Illustrator sind aufwändiger – die beiliegende Anleitung führt dort Klick f�
 
 ## Inhalt
 
-- [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 10 Skripte, 3 Satz-Werkzeuge
+- [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 14 Skripte, 3 Satz-Werkzeuge
 - [Adobe Illustrator](#adobe-illustrator) – 1 CEP-Bedienfeld, 7 Werkzeuge
 - [Affinity](#affinity) – 8 Skripte für Affinity 3 (Designer)
 - [Adobe Acrobat](#adobe-acrobat) – Druckvorstufen-Plug-in (Menü „dwb“)
@@ -64,6 +64,10 @@ Installer und Anleitung.
 | **Diagramme aus Excel** | `diagramme.jsx` | Erzeugt vollautomatisch Diagramme aus einer Excel- (.xlsx) oder CSV-Tabelle – Säulen, Balken, Linie, Fläche (jeweils auch gestapelt), Kreis, Ring und XY-Streudiagramm. Die Farben kommen aus den **Farbfeldern**, die Schrift aus den **Absatzformaten** des Dokuments. Eine **Live-Vorschau** im Dialog zeigt das Ergebnis schon vor dem Erzeugen und aktualisiert sich bei jeder Einstellung. Dazu viele Feineinstellungen: Zahlenformat (Nachkommastellen + Einheit wie „ €"/„ %"), manuelle Y-Achsengrenzen, Säulen-/Balkenabstand, Linienstärke, Legende unten/oben/rechts, Plot-Hintergrundfläche, Ring-Lochgröße, Kreis-/Ring-Beschriftung (Prozent/Wert/Name), Achsentitel und Sortierung der Kategorien. Alles wird als native, gruppierte Vektorobjekte gezeichnet – frei nachbearbeitbar. |
 | **Duplizieren und versetzt** | `duplizieren-und-versetzt.jsx` | InDesigns „Duplizieren und versetzt einfügen“ (Step & Repeat) mit **speicherbaren Voreinstellungen** (benannte Presets + zuletzt verwendete Werte) und **Live-Vorschau** im Dokument. Reihe (Anzahl) oder Raster (Zeilen × Spalten), Versatz vertikal/horizontal mit Einheit, wahlweise als Abstand zwischen den Objekten (für Nutzen-Montagen), Original und Kopien gruppieren. Werte lassen sich per Pfeiltasten ändern (↑/↓ = ±1, mit Umschalt ±10). |
 | **Zoom-Export** | `zoom-export.jsx` | Dieselben Zoom- und Exportfunktionen wie die Bedienfelder, aber als schwebende Palette – Rückfallebene für ältere InDesign-Versionen ohne UXP. |
+| **Anschnitt ausdehnen** | `anschnitt-ausdehnen.zip` | Zieht randbündige Rechtecke und Textrahmen exakt in den Anschnitt (auch über Doppelseiten); überstehende Rahmen auf Wunsch kürzen. Für Auswahl, Seite oder ganzes Dokument, ein Rückgängig-Schritt. |
+| **Farben-Werkzeug** | `farben-werkzeug.zip` | RGB-/Lab-Farbfelder (und auf Wunsch Sonderfarben) in CMYK umwandeln, doppelte Farbfelder zusammenführen, Felder nach Werten benennen. Jede Funktion abwählbar, ein Rückgängig-Schritt. |
+| **Stapel-PDF-Export** | `stapel-pdf-export.zip` | Exportiert alle .indd eines Ordners (auf Wunsch mit Unterordnern) mit gewähltem PDF-Preset, ohne die Dokumente sichtbar zu öffnen. Protokoll mit Hinweisen zu fehlenden Verknüpfungen und Übersatz. |
+| **Übergabe-Paket** | `uebergabe-paket.zip` | Ein Klick für die Kundenübergabe: sichern, mit Schriften und Verknüpfungen verpacken, PDF beilegen und einen Bericht (Format, Anschnitt, Schriften, Links, Farben) schreiben. |
 
 ### Satz-Werkzeuge
 
