@@ -38,8 +38,11 @@
             if (!seite) { try { seite = it.parent.pages[0]; } catch (e) {} }   // Montagefläche: erste Seite der Doppelseite
             if (!seite) continue;
             var sb = seite.bounds, g = it.geometricBounds;
-            liste.push({ it: it, p: seite.documentOffset + 1, dy: g[0] - sb[0], dx: g[1] - sb[1] });
+            liste.push({ it: it, p: seite.documentOffset + 1, dy: g[0] - sb[0], dx: g[1] - sb[1], ly: it.itemLayer.index, z: it.index });
         }
+        // Stapelreihenfolge innerhalb einer Seite erhalten: von unten nach oben abarbeiten
+        // (untere Original-Ebene zuerst, innerhalb der Ebene hinterstes Objekt zuerst), jedes Objekt nach vorn.
+        liste.sort(function (a, b) { return (a.p - b.p) || (b.ly - a.ly) || (b.z - a.z); });
         // Einzelseiten statt Doppelseiten, damit alles auf einer Seite landen kann
         try { doc.documentPreferences.facingPages = false; } catch (e) {}
         for (var m = 0; m < liste.length; m++) {
@@ -52,8 +55,11 @@
                     var g2 = e.it.geometricBounds, zb2 = ziel.bounds;
                     e.it.move(undefined, [(zb2[1] + e.dx) - g2[1], (zb2[0] + e.dy) - g2[0]]);
                 }
+                e.it.bringToFront();       // nach dem Verschieben, sonst geht die Stapelreihenfolge verloren
             } catch (err) { fehler.push("Seite " + e.p + ": " + err.message); }
         }
+        // Ebenenreihenfolge festlegen: „Seite 1“ ganz oben, dann 2, 3 … (über allen alten Ebenen)
+        for (var q = n; q >= 1; q--) ebenen[q].move(LocationOptions.AT_BEGINNING);
         for (var s = n - 1; s >= 1; s--) doc.pages[s].remove();
         for (var j = 0; j < ebenenSicherung.length; j++) {
             try { ebenenSicherung[j][0].locked = ebenenSicherung[j][1]; ebenenSicherung[j][0].visible = ebenenSicherung[j][2]; } catch (e) {}
