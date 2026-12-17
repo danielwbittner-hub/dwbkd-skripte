@@ -1,7 +1,7 @@
 # Haftungsausschluss
 
 Die in diesem Repository bereitgestellten Skripte, Bedienfelder und Werkzeuge
-für Adobe InDesign, Adobe Illustrator und Affinity sind aus der eigenen
+für Adobe InDesign, Adobe Illustrator und Adobe Acrobat sind aus der eigenen
 täglichen Produktionsarbeit entstanden und werden **kostenlos und ohne jede
 Gewähr** zur Verfügung gestellt.
 
@@ -36,8 +36,8 @@ Fahrlässigkeit beruhen.
 ## Marken und Fremdrechte
 
 „Adobe“, „InDesign“, „Illustrator“ und weitere genannte Produktnamen sind
-Marken der Adobe Inc.; „Affinity“ ist eine Marke der Canva/Serif-Gruppe. Diese
-Werkzeuge stehen in **keiner Verbindung zu Adobe oder zu Canva/Serif** und
+Marken der Adobe Inc. Diese
+Werkzeuge stehen in **keiner Verbindung zu Adobe** und
 werden von diesen Unternehmen weder unterstützt noch geprüft noch autorisiert.
 Die Nennung dient allein der Beschreibung der jeweiligen Zielanwendung.
 
