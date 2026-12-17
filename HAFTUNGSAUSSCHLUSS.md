@@ -38,7 +38,7 @@ Fahrlässigkeit beruhen.
 „Adobe“, „InDesign“, „Illustrator“ und weitere genannte Produktnamen sind
 Marken der Adobe Inc. Diese
 Werkzeuge stehen in **keiner Verbindung zu Adobe** und
-werden von diesen Unternehmen weder unterstützt noch geprüft noch autorisiert.
+werden von diesem Unternehmen weder unterstützt noch geprüft noch autorisiert.
 Die Nennung dient allein der Beschreibung der jeweiligen Zielanwendung.
 
 ---
