@@ -27,7 +27,7 @@ Illustrator sind aufwändiger – die beiliegende Anleitung führt dort Klick f�
 
 ## Inhalt
 
-- [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 35 Skripte, 3 Satz-Werkzeuge
+- [Adobe InDesign](#adobe-indesign) – 4 UXP-Bedienfelder, 36 Skripte, 3 Satz-Werkzeuge
 - [Adobe Illustrator](#adobe-illustrator) – 1 CEP-Bedienfeld, 7 Werkzeuge
 - [Adobe Acrobat](#adobe-acrobat) – Druckvorstufen-Plug-in (Menü „dwb“)
 
@@ -48,6 +48,7 @@ Installer und Anleitung.
 | **Ansicht dwb** | `ansicht-dwb.zip` | Feste Zoomknöpfe (Seite, 100 %, Objekt, Montagefläche) und beliebig viele eigene, benannte Zoomstufen. Ein Knopf legt Hilfslinien an exakt eingetippten Positionen an – waagerecht wie senkrecht, mehrere auf einmal, auf Wunsch für alle Seiten. |
 | **Export dwb** | `export-dwb.zip` | Beliebig viele eigene Export-Knöpfe für PDF, JPG und PNG – jeder Knopf ein fertiger Export ohne Dialog. Zielordner, Dateiname mit Platzhaltern, Umfang, Farbraum und Größe stehen einmalig in den Einstellungen. |
 | **Prüfung dwb** | `pruefung-dwb.zip` | Reinzeichnungs-Ampel: ein Klick prüft auf Übersatztext, fehlende/geänderte Verknüpfungen, RGB-Bilder, zu geringe Auflösung, Haarlinien und Objekte außerhalb des Anschnitts. Klick auf einen Fund wählt das Objekt aus und passt es ins Fenster ein. |
+| **Skripte dwb** | `skripte-dwb.zip` | Eigene Skript-Ablage zum Anklicken: Skripte oder ganze Ordner hinterlegen, in verschachtelten Ordnern ordnen, per Ziehen sortieren, per Klick starten. Mit Sperre gegen versehentliches Verschieben. macOS (Windows folgt). |
 
 ### Skripte
 
@@ -66,6 +67,7 @@ Installer und Anleitung.
 | **Übersatz-Sammler** | `uebersatz-sammler.zip` | Palette: listet alle Textabschnitte mit Übersatz (Seite, Anfang, überstehende Zeichen), Klick springt hin; „Folgeseiten anlegen“ hängt neue Seiten mit verketteten Rahmen an, bis der Text passt. |
 | **Grundlinienraster-Prüfer** | `grundlinienraster-pruefer.zip` | Zeigt Rasterweite und Start, zählt Absätze neben dem Raster, listet Formate ohne „am Raster ausrichten“ und setzt das Raster auf Wunsch aus dem Zeilenabstand eines Formats. |
 | **Zeichenabweichungen** | `zeichenabweichungen.zip` | Palette: findet Textstellen, die in Schrift, Größe, Farbe oder Laufweite vom Absatzformat abweichen (Fett/Kursiv wahlweise ignoriert), Klick markiert, Zurücksetzen nach Wahl. |
+| **Seiten zu Ebenen** | `seiten-zu-ebenen.zip` | Fasst alle Seiten auf einer Seite zusammen: jede bisherige Seite wird zu einer Ebene („Seite 1“ oben), Position und Stapelreihenfolge bleiben, Musterobjekte (Hintergründe) werden mitgenommen. Ein Rückgängig-Schritt. |
 | **Schriften-Report** | `schriften-report.zip` | Listet alle Schriften (Typ, Status, Verwendung in Formaten) und ersetzt eine Schrift durch eine andere – im Text und in Absatz-/Zeichenformaten. Auch für fehlende Schriften. |
 | **Seiten-Prüfer** | `seiten-pruefer.zip` | Prüft je Seite die Musterseite, überschriebene Musterobjekte und die Seitenzahl-Marke; weist Seiten ohne Musterseite auf Wunsch der häufigsten zu. |
 | **Ebenen-Manager** | `ebenen-manager.zip` | Palette für Ebenen: alle zeigen/sperren, per Namensmuster ein-/ausblenden, Preset „Kundenansicht“, Meldung leerer Ebenen. |
