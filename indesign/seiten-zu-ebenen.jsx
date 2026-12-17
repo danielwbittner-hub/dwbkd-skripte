@@ -1,0 +1,63 @@
+#target indesign
+// Seiten zu Ebenen – dwbkd
+// Fasst alle Seiten des Dokuments auf EINER Seite zusammen: Jede bisherige Seite wird
+// zu einer eigenen Ebene („Seite 1“, „Seite 2“ …), die Objekte behalten ihre Position
+// auf der Seite. Ebene „Seite 1“ steht ganz oben, danach in Seitenreihenfolge nach unten.
+// Danach bleibt nur Seite 1 übrig. Tipp: vorher Datei > Speichern unter … als Kopie.
+// © 2026 dwbkd · www.dwbkd.de
+(function () {
+    if (app.documents.length === 0) { alert("Bitte zuerst ein Dokument öffnen."); return; }
+    var doc = app.activeDocument;
+    var n = doc.pages.length;
+    if (n < 2) { alert("Das Dokument hat nur eine Seite."); return; }
+    if (!confirm("Alle " + n + " Seiten werden auf Seite 1 zusammengelegt – je Seite eine Ebene.\n" +
+                 "Die Seiten 2–" + n + " werden danach gelöscht (per Rückgängig ein Schritt zurückholbar).\n\nFortfahren?")) return;
+
+    var fehler = [];
+    app.doScript(function () {
+        var ziel = doc.pages[0];
+        var ebenenSicherung = [];
+        for (var i = 0; i < doc.layers.length; i++) {
+            ebenenSicherung.push([doc.layers[i], doc.layers[i].locked, doc.layers[i].visible]);
+            doc.layers[i].locked = false; doc.layers[i].visible = true;
+        }
+        // Ebenen anlegen: „Seite n“ zuerst, dann „Seite 1“ zuletzt (liegt dadurch oben)
+        var ebenen = [];
+        for (var p = n; p >= 1; p--) {
+            var name = "Seite " + p, l = null;
+            try { l = doc.layers.itemByName(name); l.name; } catch (e) { l = doc.layers.add({ name: name }); }
+            ebenen[p] = l;
+        }
+        // Erst alle Objekte samt Lage relativ zur Seite einsammeln (bei Doppelseiten
+        // liefert page.pageItems die ganze Doppelseite – darum über parentPage).
+        var liste = [];
+        var alle = doc.pageItems.everyItem().getElements();
+        for (var k = 0; k < alle.length; k++) {
+            var it = alle[k], seite = null;
+            try { seite = it.parentPage; } catch (e) {}
+            if (!seite) { try { seite = it.parent.pages[0]; } catch (e) {} }   // Montagefläche: erste Seite der Doppelseite
+            if (!seite) continue;
+            var sb = seite.bounds, g = it.geometricBounds;
+            liste.push({ it: it, p: seite.documentOffset + 1, dy: g[0] - sb[0], dx: g[1] - sb[1] });
+        }
+        // Einzelseiten statt Doppelseiten, damit alles auf einer Seite landen kann
+        try { doc.documentPreferences.facingPages = false; } catch (e) {}
+        for (var m = 0; m < liste.length; m++) {
+            var e = liste[m];
+            try {
+                if (e.it.locked) e.it.locked = false;
+                e.it.itemLayer = ebenen[e.p];
+                if (e.p > 1) {
+                    e.it.move(ziel);
+                    var g2 = e.it.geometricBounds, zb2 = ziel.bounds;
+                    e.it.move(undefined, [(zb2[1] + e.dx) - g2[1], (zb2[0] + e.dy) - g2[0]]);
+                }
+            } catch (err) { fehler.push("Seite " + e.p + ": " + err.message); }
+        }
+        for (var s = n - 1; s >= 1; s--) doc.pages[s].remove();
+        for (var j = 0; j < ebenenSicherung.length; j++) {
+            try { ebenenSicherung[j][0].locked = ebenenSicherung[j][1]; ebenenSicherung[j][0].visible = ebenenSicherung[j][2]; } catch (e) {}
+        }
+    }, ScriptLanguage.JAVASCRIPT, undefined, UndoModes.ENTIRE_SCRIPT, "Seiten zu Ebenen");
+    alert("Fertig: " + n + " Seiten → Seite 1 mit " + n + " Ebenen." + (fehler.length ? "\n\nProbleme (" + fehler.length + "):\n" + fehler.slice(0, 8).join("\n") : ""));
+})();
