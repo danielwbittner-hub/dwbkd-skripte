@@ -27,7 +27,7 @@ Illustrator sind aufwändiger – die beiliegende Anleitung führt dort Klick f�
 
 ## Inhalt
 
-- [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 22 Skripte, 3 Satz-Werkzeuge
+- [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 32 Skripte, 3 Satz-Werkzeuge
 - [Adobe Illustrator](#adobe-illustrator) – 1 CEP-Bedienfeld, 7 Werkzeuge
 - [Affinity](#affinity) – 8 Skripte für Affinity 3 (Designer)
 - [Adobe Acrobat](#adobe-acrobat) – Druckvorstufen-Plug-in (Menü „dwb“)
@@ -64,6 +64,16 @@ Installer und Anleitung.
 | **Diagramme aus Excel** | `diagramme.jsx` | Erzeugt vollautomatisch Diagramme aus einer Excel- (.xlsx) oder CSV-Tabelle – Säulen, Balken, Linie, Fläche (jeweils auch gestapelt), Kreis, Ring und XY-Streudiagramm. Die Farben kommen aus den **Farbfeldern**, die Schrift aus den **Absatzformaten** des Dokuments. Eine **Live-Vorschau** im Dialog zeigt das Ergebnis schon vor dem Erzeugen und aktualisiert sich bei jeder Einstellung. Dazu viele Feineinstellungen: Zahlenformat (Nachkommastellen + Einheit wie „ €"/„ %"), manuelle Y-Achsengrenzen, Säulen-/Balkenabstand, Linienstärke, Legende unten/oben/rechts, Plot-Hintergrundfläche, Ring-Lochgröße, Kreis-/Ring-Beschriftung (Prozent/Wert/Name), Achsentitel und Sortierung der Kategorien. Alles wird als native, gruppierte Vektorobjekte gezeichnet – frei nachbearbeitbar. |
 | **Duplizieren und versetzt** | `duplizieren-und-versetzt.jsx` | InDesigns „Duplizieren und versetzt einfügen“ (Step & Repeat) mit **speicherbaren Voreinstellungen** (benannte Presets + zuletzt verwendete Werte) und **Live-Vorschau** im Dokument. Reihe (Anzahl) oder Raster (Zeilen × Spalten), Versatz vertikal/horizontal mit Einheit, wahlweise als Abstand zwischen den Objekten (für Nutzen-Montagen), Original und Kopien gruppieren. Werte lassen sich per Pfeiltasten ändern (↑/↓ = ±1, mit Umschalt ±10). |
 | **Zoom-Export** | `zoom-export.jsx` | Dieselben Zoom- und Exportfunktionen wie die Bedienfelder, aber als schwebende Palette – Rückfallebene für ältere InDesign-Versionen ohne UXP. |
+| **Schriften-Report** | `schriften-report.zip` | Listet alle Schriften (Typ, Status, Verwendung in Formaten) und ersetzt eine Schrift durch eine andere – im Text und in Absatz-/Zeichenformaten. Auch für fehlende Schriften. |
+| **Seiten-Prüfer** | `seiten-pruefer.zip` | Prüft je Seite die Musterseite, überschriebene Musterobjekte und die Seitenzahl-Marke; weist Seiten ohne Musterseite auf Wunsch der häufigsten zu. |
+| **Ebenen-Manager** | `ebenen-manager.zip` | Palette für Ebenen: alle zeigen/sperren, per Namensmuster ein-/ausblenden, Preset „Kundenansicht“, Meldung leerer Ebenen. |
+| **Objektformate-Regeln** | `objektformate-regeln.zip` | Weist Objekten ohne Objektformat nach Art (Textrahmen, Bildrahmen, leere Rahmen, Linien) ein Format zu, optional mit Zurücksetzen lokaler Abweichungen. |
+| **Abweichungen zurücksetzen** | `abweichungen-zuruecksetzen.zip` | Findet Absätze mit lokalen Abweichungen vom Absatzformat („+“) und setzt sie zurück – Fett/Kursiv bleibt standardmäßig erhalten. Mit Probelauf. |
+| **Sicherheitsabstand** | `sicherheitsabstand.zip` | Legt Hilfslinien für Sicherheitsabstand und Falze an und markiert Textrahmen, die zu nah am Rand stehen. Anschnitt-Hintergründe werden nicht gemeldet. |
+| **Bildunterschriften** | `bildunterschriften.zip` | Erzeugt unter Bildrahmen Bildunterschriften aus den Datei-Metadaten mit eigener Vorlage ({beschreibung} · {ort} · Foto: {autor}). |
+| **Tabellen-Putzer** | `tabellen-putzer.zip` | Vereinheitlicht Tabellen: Linien, Zellversatz, Kopfzeile, Zahlenspalten rechtsbündig. |
+| **Sprache & Trennung** | `sprache-trennung.zip` | Zeigt die Sprachverteilung und Absätze ohne Silbentrennung und setzt auf Wunsch Sprache und Trennung einheitlich – auch in den Absatzformaten. |
+| **Leere Rahmen** | `leere-rahmen.zip` | Palette: findet leere Textrahmen, unsichtbare Rahmen, Linien ohne Kontur, Mini-Objekte, Dubletten und Objekte auf der Montagefläche. Klick markiert, Löschen nur nach Bestätigung. |
 | **Text-Lektorat** | `text-lektorat.zip` | Exportiert alle Absätze als Excel-taugliche CSV (Seite, Original, Spalte „Korrigiert“) und spielt Korrekturen zurück – nur der geänderte Teil wird ersetzt, Formatierung bleibt. Geänderte Stellen werden vor dem Überschreiben geprüft. |
 | **Liste-Ersetzen** | `liste-ersetzen.zip` | Wendet eine Suchen-/Ersetzen-Liste (CSV, Text oder GREP) auf Dokument oder Auswahl an. Mit „Nur zählen“ als Probelauf, Protokoll mit Trefferzahl je Zeile. |
 | **Rahmen-Werkzeuge** | `rahmen-werkzeuge.zip` | Palette: gleiche Breite/Höhe/Größe, Abstände mit festem Wert verteilen, Auswahl ins Raster, Textrahmen an Text anpassen, Bild füllt/passt, Rahmen auf Seite ziehen. |
