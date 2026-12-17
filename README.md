@@ -27,7 +27,7 @@ Illustrator sind aufwändiger – die beiliegende Anleitung führt dort Klick f�
 
 ## Inhalt
 
-- [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 32 Skripte, 3 Satz-Werkzeuge
+- [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 35 Skripte, 3 Satz-Werkzeuge
 - [Adobe Illustrator](#adobe-illustrator) – 1 CEP-Bedienfeld, 7 Werkzeuge
 - [Affinity](#affinity) – 8 Skripte für Affinity 3 (Designer)
 - [Adobe Acrobat](#adobe-acrobat) – Druckvorstufen-Plug-in (Menü „dwb“)
@@ -64,6 +64,9 @@ Installer und Anleitung.
 | **Diagramme aus Excel** | `diagramme.jsx` | Erzeugt vollautomatisch Diagramme aus einer Excel- (.xlsx) oder CSV-Tabelle – Säulen, Balken, Linie, Fläche (jeweils auch gestapelt), Kreis, Ring und XY-Streudiagramm. Die Farben kommen aus den **Farbfeldern**, die Schrift aus den **Absatzformaten** des Dokuments. Eine **Live-Vorschau** im Dialog zeigt das Ergebnis schon vor dem Erzeugen und aktualisiert sich bei jeder Einstellung. Dazu viele Feineinstellungen: Zahlenformat (Nachkommastellen + Einheit wie „ €"/„ %"), manuelle Y-Achsengrenzen, Säulen-/Balkenabstand, Linienstärke, Legende unten/oben/rechts, Plot-Hintergrundfläche, Ring-Lochgröße, Kreis-/Ring-Beschriftung (Prozent/Wert/Name), Achsentitel und Sortierung der Kategorien. Alles wird als native, gruppierte Vektorobjekte gezeichnet – frei nachbearbeitbar. |
 | **Duplizieren und versetzt** | `duplizieren-und-versetzt.jsx` | InDesigns „Duplizieren und versetzt einfügen“ (Step & Repeat) mit **speicherbaren Voreinstellungen** (benannte Presets + zuletzt verwendete Werte) und **Live-Vorschau** im Dokument. Reihe (Anzahl) oder Raster (Zeilen × Spalten), Versatz vertikal/horizontal mit Einheit, wahlweise als Abstand zwischen den Objekten (für Nutzen-Montagen), Original und Kopien gruppieren. Werte lassen sich per Pfeiltasten ändern (↑/↓ = ±1, mit Umschalt ±10). |
 | **Zoom-Export** | `zoom-export.jsx` | Dieselben Zoom- und Exportfunktionen wie die Bedienfelder, aber als schwebende Palette – Rückfallebene für ältere InDesign-Versionen ohne UXP. |
+| **Übersatz-Sammler** | `uebersatz-sammler.zip` | Palette: listet alle Textabschnitte mit Übersatz (Seite, Anfang, überstehende Zeichen), Klick springt hin; „Folgeseiten anlegen“ hängt neue Seiten mit verketteten Rahmen an, bis der Text passt. |
+| **Grundlinienraster-Prüfer** | `grundlinienraster-pruefer.zip` | Zeigt Rasterweite und Start, zählt Absätze neben dem Raster, listet Formate ohne „am Raster ausrichten“ und setzt das Raster auf Wunsch aus dem Zeilenabstand eines Formats. |
+| **Zeichenabweichungen** | `zeichenabweichungen.zip` | Palette: findet Textstellen, die in Schrift, Größe, Farbe oder Laufweite vom Absatzformat abweichen (Fett/Kursiv wahlweise ignoriert), Klick markiert, Zurücksetzen nach Wahl. |
 | **Schriften-Report** | `schriften-report.zip` | Listet alle Schriften (Typ, Status, Verwendung in Formaten) und ersetzt eine Schrift durch eine andere – im Text und in Absatz-/Zeichenformaten. Auch für fehlende Schriften. |
 | **Seiten-Prüfer** | `seiten-pruefer.zip` | Prüft je Seite die Musterseite, überschriebene Musterobjekte und die Seitenzahl-Marke; weist Seiten ohne Musterseite auf Wunsch der häufigsten zu. |
 | **Ebenen-Manager** | `ebenen-manager.zip` | Palette für Ebenen: alle zeigen/sperren, per Namensmuster ein-/ausblenden, Preset „Kundenansicht“, Meldung leerer Ebenen. |
