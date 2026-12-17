@@ -28,10 +28,19 @@ input[type="text"] {
 input[type="text"]:focus { outline: none; border-color: var(--betont); }
 .suche { flex: 1 1 100px; min-width: 60px; }
 
-.gruppe { margin-top: 8px; font-size: 10px; font-weight: bold; color: var(--schrift-leise); text-transform: uppercase; border-bottom: 1px solid var(--trenner); padding-bottom: 2px; }
-.zeile { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; align-items: center; }
-.zeile .eingabe { flex: 1 1 90px; min-width: 60px; }
-.zeile .knopf.mini { flex: 0 0 auto; min-width: 24px; padding: 0 6px; }
+/* Baum: Einzug je Ebene setzt das Skript (padding-left); die Ränder sind immer
+   da (transparent), damit die Markierung beim Ziehen nichts verschiebt. */
+.zeile { display: flex; flex-wrap: nowrap; gap: 3px; margin-top: 3px; align-items: center; box-sizing: border-box;
+         border-top: 2px solid transparent; border-bottom: 2px solid transparent; border-radius: 3px; }
+.zeile .eingabe { flex: 1 1 60px; min-width: 40px; }
+.zeile .knopf.mini { flex: 0 0 auto; min-width: 22px; padding: 0 5px; }
+.knopf.ordner { text-align: left; flex: 1 1 auto; font-weight: bold; background-color: var(--flaeche); }
+.knopf.rot { background-color: var(--fehler); color: #ffffff; border-color: var(--fehler); }
+.griff { flex: 0 0 auto; width: 16px; height: 24px; line-height: 24px; text-align: center; color: var(--schrift-leise); cursor: move; }
+.zieht { opacity: 0.4; }
+.dropVor  { border-top-color: var(--betont); }
+.dropNach { border-bottom-color: var(--betont); }
+.dropIn   { border: 2px solid var(--betont); }
 .leer { margin-top: 10px; color: var(--schrift-leise); font-size: 10px; line-height: 14px; }
 
 .status { margin-top: 8px; height: 13px; font-size: 10px; color: var(--schrift-leise); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

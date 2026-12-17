@@ -8,12 +8,13 @@
   <div class="rollrahmen wand">
   <div class="wandInhalt" id="wandInhalt">
     <div class="leiste">
-      <input id="filter" type="text" class="suche" placeholder="Suchen …" title="Filtert nach Name oder Gruppe">
-      <div role="button" tabindex="0" id="bearb" class="knopf klein" title="Bearbeiten: umbenennen, gruppieren, sortieren, entfernen">&#9998;</div>
+      <input id="filter" type="text" class="suche" placeholder="Suchen …" title="Filtert nach Name (Ordner mit Treffern bleiben sichtbar)">
+      <div role="button" tabindex="0" id="sperre" class="knopf klein aktiv" title="Gesperrt: nur starten. Entsperrt: umbenennen, anlegen, verschieben, entfernen.">Gesperrt</div>
     </div>
-    <div class="leiste">
+    <div class="leiste" id="werkzeuge" style="display:none">
       <div role="button" tabindex="0" id="addDatei"  class="knopf" title="Eine oder mehrere Skriptdateien hinzufügen (.jsx, .js, .jsxbin, .idjs)">+ Skript</div>
-      <div role="button" tabindex="0" id="addOrdner" class="knopf" title="Alle Skripte eines Ordners hinzufügen (Unterordner werden Gruppen)">+ Ordner</div>
+      <div role="button" tabindex="0" id="addGruppe" class="knopf" title="Neuen, leeren Ordner in der Liste anlegen">+ Ordner</div>
+      <div role="button" tabindex="0" id="einlesen"  class="knopf" title="Einen Ordner von der Festplatte einlesen (Unterordner bleiben Ordner)">Einlesen</div>
     </div>
     <div id="liste"></div>
     <div class="status" id="status">bereit</div>

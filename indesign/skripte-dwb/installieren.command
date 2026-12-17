@@ -2,7 +2,7 @@
 # Installiert das InDesign-Bedienfeld „Skripte dwb“ (macOS).
 # InDesign muss beendet sein (mit Option --trotzdem wird nur gewarnt).
 cd "$(dirname "$0")"
-ID="de.dwb.skripte"; VER="1.0.0"
+ID="de.dwb.skripte"; VER="1.1.0"
 ZIEL="$HOME/Library/Application Support/Adobe/UXP/Plugins/External/${ID}_${VER}"
 INFO="$HOME/Library/Application Support/Adobe/UXP/PluginsInfo/v1/ID.json"
 
@@ -12,14 +12,14 @@ fi
 [ -f "Skripte dwb/manifest.json" ] || { echo "Ordner „Skripte dwb“ fehlt neben dieser Datei."; read -n1 -p "Taste drücken …"; exit 1; }
 
 mkdir -p "$(dirname "$ZIEL")" "$(dirname "$INFO")"
-rm -rf "$ZIEL" && cp -R "Skripte dwb" "$ZIEL" || { echo "Kopieren fehlgeschlagen."; exit 1; }
+rm -rf "$(dirname "$ZIEL")/${ID}_"* && rm -rf "$ZIEL" && cp -R "Skripte dwb" "$ZIEL" || { echo "Kopieren fehlgeschlagen."; exit 1; }
 
 python3 - "$INFO" "$ID" "$VER" <<'PY'
 import json, os, shutil, sys
 info, pid, ver = sys.argv[1:4]
 d = {"plugins": []}
 if os.path.exists(info):
-    shutil.copy2(info, info + ".bak-skripte")
+    if not os.path.exists(info + ".bak-skripte"): shutil.copy2(info, info + ".bak-skripte")
     try: d = json.load(open(info, encoding="utf-8"))
     except Exception: print("ID.json unlesbar – Sicherung liegt neben der Datei."); sys.exit(1)
 d.setdefault("plugins", [])
