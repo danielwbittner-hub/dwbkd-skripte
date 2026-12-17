@@ -2,7 +2,7 @@
 # Installiert das InDesign-Bedienfeld „Skripte dwb“ (macOS).
 # InDesign muss beendet sein (mit Option --trotzdem wird nur gewarnt).
 cd "$(dirname "$0")"
-ID="de.dwb.skripte"; VER="1.1.0"
+ID="de.dwb.skripte"; VER="1.2.0"
 ZIEL="$HOME/Library/Application Support/Adobe/UXP/Plugins/External/${ID}_${VER}"
 INFO="$HOME/Library/Application Support/Adobe/UXP/PluginsInfo/v1/ID.json"
 

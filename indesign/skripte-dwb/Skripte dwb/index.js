@@ -1,5 +1,5 @@
 // ============================================================================
-// Skripte dwb — UXP-Bedienfeld für Adobe InDesign                Version 1.1
+// Skripte dwb — UXP-Bedienfeld für Adobe InDesign                Version 1.2
 // ----------------------------------------------------------------------------
 // Eigene Skript-Ablage zum Anklicken: beliebige Skriptdateien von Hand
 // hinterlegen, in verschachtelten Ordnern ordnen und per Klick starten.
@@ -22,6 +22,10 @@ const SICHERUNG = "skripte.bak.json";
 const ENDUNG_SCAN = /\.(jsx|jsxbin|idjs)$/i;       // Ordner einlesen: ohne .js (zu viel Beifang)
 const ENDUNG_WAHL = ["jsx", "jsxbin", "js", "idjs"]; // einzeln hinzufügen: alles erlaubt
 const MAX_EINLESEN = 200;
+// Farben für Schaltflächen (frei wählbar im entsperrten Zustand)
+const FARBEN = [["Rot", "#E5322D"], ["Orange", "#F28C28"], ["Gelb", "#FFD400"], ["Grün", "#2FA84F"], ["Türkis", "#14B8A6"],
+                ["Blau", "#2F6FED"], ["Violett", "#7C4DFF"], ["Pink", "#EC4899"], ["Schwarz", "#1A1A1A"], ["Sand", "#E8D9B5"]];
+const HEX = /^#[0-9a-f]{6}$/i;
 const MAX_TIEFE = 3;
 
 let baum = [];               // Knoten: { typ: "skript", name, pfad } | { typ: "ordner", name, offen, kinder: [] }
@@ -37,6 +41,7 @@ let schreibKette = Promise.resolve();
 let filterText = "";
 let zeilen = [];             // sichtbare Zeilen: { el, k }
 let drag = null;
+let farbWahl = null;         // Knoten, dessen Farbleiste gerade offen ist
 let entfernBitte = null;     // Ordner, der gerade „wirklich?“ zeigt
 
 function indesign() { return require("indesign"); }
@@ -57,8 +62,10 @@ function nameAusPfad(pfad) {
     const teil = String(pfad).split(/[\\/]/).pop() || String(pfad);
     return teil.replace(/\.[^.]+$/, "").replace(/_/g, " ");
 }
-function skript(pfad, name) { return { typ: "skript", name: name || nameAusPfad(pfad), pfad: String(pfad) }; }
-function ordner(name, kinder) { return { typ: "ordner", name: name, offen: true, kinder: kinder || [] }; }
+function skript(pfad, name, farbe) { return { typ: "skript", name: name || nameAusPfad(pfad), pfad: String(pfad), farbe: HEX.test(farbe) ? farbe : "" }; }
+function ordner(name, kinder, farbe) { return { typ: "ordner", name: name, offen: true, kinder: kinder || [], farbe: HEX.test(farbe) ? farbe : "" }; }
+// Schriftfarbe nach Helligkeit der Schaltfläche
+function tinte(hex) { const n = parseInt(hex.substr(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.58 ? "#111111" : "#ffffff"; }
 
 function findeEltern(ziel, liste) {
     liste = liste || baum;
@@ -114,9 +121,9 @@ function normalisieren(roh) {
     (Array.isArray(roh) ? roh : []).forEach(x => {
         if (!x || typeof x !== "object") return;
         if (x.typ === "ordner") {
-            const o = ordner(String(x.name || "Ordner"), normalisieren(x.kinder));
+            const o = ordner(String(x.name || "Ordner"), normalisieren(x.kinder), x.farbe);
             o.offen = x.offen !== false; aus.push(o);
-        } else if (typeof x.pfad === "string" && x.pfad) aus.push(skript(x.pfad, String(x.name || "")));
+        } else if (typeof x.pfad === "string" && x.pfad) aus.push(skript(x.pfad, String(x.name || ""), x.farbe));
     });
     return aus;
 }
@@ -155,14 +162,14 @@ async function laden() {
     geladen = true;
 }
 function ordnerKopie(liste) {
-    return liste.map(k => k.typ === "ordner" ? { typ: "ordner", name: k.name, offen: k.offen, kinder: ordnerKopie(k.kinder) }
-                                             : { typ: "skript", name: k.name, pfad: k.pfad });
+    return liste.map(k => k.typ === "ordner" ? { typ: "ordner", name: k.name, offen: k.offen, farbe: k.farbe || "", kinder: ordnerKopie(k.kinder) }
+                                             : { typ: "skript", name: k.name, pfad: k.pfad, farbe: k.farbe || "" });
 }
 // Schreibvorgänge laufen hintereinander. Vor dem ersten Überschreiben der
 // Sitzung bleibt die alte Datei als skripte.bak.json erhalten.
 function speichern() {
     if (!speichernOK) return Promise.resolve();
-    const inhalt = JSON.stringify({ version: 2, gesperrt: gesperrt, baum: ordnerKopie(baum) }, null, 1);
+    const inhalt = JSON.stringify({ version: 3, gesperrt: gesperrt, baum: ordnerKopie(baum) }, null, 1);
     schreibKette = schreibKette.then(async () => {
         try {
             const ord = await datenOrdner();
@@ -285,6 +292,24 @@ function treffer(k, q) {
     if (k.typ === "skript") return (k.name + " " + k.pfad).toLowerCase().indexOf(q) >= 0;
     return k.name.toLowerCase().indexOf(q) >= 0 || k.kinder.some(x => treffer(x, q));
 }
+function faerben(el, k) {
+    if (!k.farbe) return;
+    el.style.backgroundColor = k.farbe; el.style.color = tinte(k.farbe); el.style.borderColor = k.farbe;
+}
+function farbLeiste(k, tiefe) {
+    const l = document.createElement("div"); l.className = "farben"; l.style.paddingLeft = (tiefe * 12 + 18) + "px";
+    FARBEN.forEach(f => {
+        const p = document.createElement("div");
+        p.setAttribute("role", "button"); p.setAttribute("tabindex", "0"); p.className = "farbe" + (k.farbe === f[1] ? " gewaehlt" : "");
+        p.style.backgroundColor = f[1]; p.setAttribute("title", f[0]);
+        const w = () => { k.farbe = f[1]; farbWahl = null; speichern(); zeichnen(); };
+        p.addEventListener("click", w); p.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); w(); } });
+        l.appendChild(p);
+    });
+    const kein = knopfBauen("ohne", "mini", "Farbe entfernen", () => { k.farbe = ""; farbWahl = null; speichern(); zeichnen(); });
+    l.appendChild(kein);
+    return l;
+}
 function zaehleSkripte(k) { return alleSkripte(k.kinder).length; }
 
 function knotenZeichnen(k, tiefe, liste, q) {
@@ -303,22 +328,28 @@ function knotenZeichnen(k, tiefe, liste, q) {
     if (k.typ === "ordner") {
         z.appendChild(knopfBauen(offen ? "▾" : "▸", "mini", offen ? "Zuklappen" : "Aufklappen", () => { k.offen = !k.offen; speichern(); zeichnen(); }));
         if (gesperrt) {
-            z.appendChild(knopfBauen(k.name + "  (" + zaehleSkripte(k) + ")", "ordner", null, () => { k.offen = !k.offen; speichern(); zeichnen(); }));
+            const ob = knopfBauen(k.name + "  (" + zaehleSkripte(k) + ")", "ordner", null, () => { k.offen = !k.offen; speichern(); zeichnen(); });
+            faerben(ob, k); z.appendChild(ob);
         } else {
             z.appendChild(feldBauen(k.name, "Ordnername", w => { k.name = w.replace(/^\s+|\s+$/g, "") || "Ordner"; speichern(); }));
         }
     } else if (gesperrt) {
-        z.appendChild(knopfBauen(k.name, "skript", k.pfad, () => ausfuehren(k)));
+        const sb = knopfBauen(k.name, "skript", k.pfad, () => ausfuehren(k));
+        faerben(sb, k); z.appendChild(sb);
     } else {
         z.appendChild(feldBauen(k.name, "Name", w => { k.name = w.replace(/^\s+|\s+$/g, "") || nameAusPfad(k.pfad); speichern(); }));
     }
     if (!gesperrt && !q) {
+        const fp = knopfBauen("●", "mini punkt", "Farbe wählen", () => { farbWahl = (farbWahl === k) ? null : k; zeichnen(); });
+        if (k.farbe) { fp.style.color = k.farbe; }
+        z.appendChild(fp);
         z.appendChild(knopfBauen("↑", "mini", "Eine Stelle nach oben", () => einenSchritt(k, -1)));
         z.appendChild(knopfBauen("↓", "mini", "Eine Stelle nach unten", () => einenSchritt(k, 1)));
         z.appendChild(knopfBauen(entfernBitte === k ? "wirklich?" : "✕", "mini" + (entfernBitte === k ? " rot" : ""),
                                  "Aus der Liste entfernen (die Dateien bleiben)", () => entfernen(k)));
     }
     liste.appendChild(z);
+    if (farbWahl === k && !gesperrt && !q) liste.appendChild(farbLeiste(k, tiefe));
     zeilen.push({ el: z, k: k });
     if (k.typ === "ordner" && offen) k.kinder.forEach(x => knotenZeichnen(x, tiefe + 1, liste, q));
 }
@@ -408,7 +439,7 @@ function sperreAnzeigen() {
     if (w) w.style.display = gesperrt ? "none" : "flex";
 }
 function sperreUmschalten() {
-    ziehenAbbruch(); entfernBitte = null;
+    ziehenAbbruch(); entfernBitte = null; farbWahl = null;
     gesperrt = !gesperrt;
     sperreAnzeigen(); zeichnen(); speichern();
     status(gesperrt ? "Gesperrt: nichts lässt sich verschieben oder löschen." : "Entsperrt: umbenennen, anlegen, ziehen, entfernen.");

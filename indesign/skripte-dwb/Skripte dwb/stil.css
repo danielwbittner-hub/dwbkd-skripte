@@ -41,6 +41,12 @@ input[type="text"]:focus { outline: none; border-color: var(--betont); }
 .dropVor  { border-top-color: var(--betont); }
 .dropNach { border-bottom-color: var(--betont); }
 .dropIn   { border: 2px solid var(--betont); }
+.knopf.skript, .knopf.ordner { font-weight: bold; height: 26px; line-height: 24px; border-radius: 5px; }
+.knopf.punkt { font-size: 14px; }
+.farben { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; align-items: center; }
+.farbe { width: 20px; height: 20px; box-sizing: border-box; border-radius: 4px; border: 2px solid var(--rand); cursor: pointer; }
+.farbe:hover { border-color: var(--schrift); }
+.farbe.gewaehlt { border-color: var(--schrift); }
 .leer { margin-top: 10px; color: var(--schrift-leise); font-size: 10px; line-height: 14px; }
 
 .status { margin-top: 8px; height: 13px; font-size: 10px; color: var(--schrift-leise); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
