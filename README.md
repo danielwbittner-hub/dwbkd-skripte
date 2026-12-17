@@ -1,7 +1,7 @@
 # dwbkd · Skripte & Werkzeuge
 
 Eigene Skripte, Bedienfelder und Werkzeuge für **Adobe InDesign**, **Adobe
-Illustrator**, **Affinity** und **Adobe Acrobat** – entstanden aus der täglichen
+Illustrator** und **Adobe Acrobat** – entstanden aus der täglichen
 Arbeit in Satz, Reinzeichnung und Druckvorstufe. Kleine Helfer, die
 wiederkehrende Handgriffe abnehmen.
 
@@ -29,7 +29,6 @@ Illustrator sind aufwändiger – die beiliegende Anleitung führt dort Klick f�
 
 - [Adobe InDesign](#adobe-indesign) – 3 UXP-Bedienfelder, 35 Skripte, 3 Satz-Werkzeuge
 - [Adobe Illustrator](#adobe-illustrator) – 1 CEP-Bedienfeld, 7 Werkzeuge
-- [Affinity](#affinity) – 8 Skripte für Affinity 3 (Designer)
 - [Adobe Acrobat](#adobe-acrobat) – Druckvorstufen-Plug-in (Menü „dwb“)
 
 Jedes Werkzeug lässt sich einzeln herunterladen; je Programm gibt es außerdem
@@ -124,24 +123,6 @@ Installer und Anleitung.
 
 ---
 
-## Affinity
-
-> Ordner [`affinity/`](affinity) · gebaut für **Affinity 3 (Designer)**. Alle
-> erscheinen im Bedienfeld „Skripte“.
-
-| Werkzeug | Datei | Beschreibung |
-|---|---|---|
-| **Siebdruckraster** | `siebdruckraster-affinity.js` | Affinity-Fassung des Halbtonrasters: das Objekt wird abgetastet und als grobes Siebdruckraster neu aufgebaut – Tonwert über Punktgröße, flächentreue Punktformen, Winkel, Gamma, Zufall. Einfarbig oder CMYK-Separation mit vier Ebenen (Multiplizieren). |
-| **Risograph-Effekt** | `risograph-affinity.js` | Bildet den typischen Risografen-Look nach (bewusst „nicht ganz perfekt“). Trennung in Riso-Tinten (1–4 Farben), jede Farbe als eigenes Halbtonraster (Multiplizieren), dazu Fehlregister, Korn und Zufall. Tintenfarben aus einer Palette echter Riso-Töne. |
-| **Duplizieren & versetzt einfügen** | `duplizieren-versetzt-affinity.js` | Step & Repeat für Affinity: Reihe oder Raster, Versatz oder fester Abstand, Live-Vorschau, Kopien optional in eigener Ebene. |
-| **Flächen vereinen** | `flaechen-vereinen-affinity.js` | Vereint angrenzende und überlappende Flächen zu möglichst wenigen Objekten, nach Farbe getrennt – fürs Cutten und Lasern. Schließt winzige Lücken. |
-| **Doppelte Linien entfernen** | `doppelte-linien-entfernen-affinity.js` | Erkennt deckungsgleiche Linien über die tatsächliche Kurvenform (auch umgekehrt gezeichnet) und entfernt die Wiederholungen. |
-| **Strichlinie in Segmente** | `strichlinie-in-segmente-affinity.js` | Zerlegt eine gestrichelte Kontur in einzelne Segmentpfade; das Strichmuster richtet sich nach der gemessenen Konturbreite. |
-| **Aus Fläche ausschneiden** | `aus-flaeche-ausschneiden-affinity.js` | Zieht die darüberliegenden Formen von einer Grundfläche ab und stanzt Aussparungen in deren Form. |
-| **Darunterliegende aufteilen** | `darunterliegende-aufteilen-affinity.js` | Teilt die darunterliegenden Flächen entlang der ausgewählten Linien auf und trennt sie in mehrere Stücke. |
-
----
-
 ## Adobe Acrobat
 
 > Ordner [`acrobat/`](acrobat) · gebaut für **Acrobat Pro** (getestet mit 26.002
@@ -169,8 +150,6 @@ beiliegende Anleitung (`INSTALLATION - bitte zuerst lesen.html`) und der Install
   Skripten-Ordner der Illustrator-Installation legen.
 - **Illustrator – Bedienfeld (`.zip`, CEP):** ZIP entpacken und den Ordner in das
   CEP-`extensions`-Verzeichnis legen (siehe beiliegende Anleitung).
-- **Affinity – Skripte (`.js`):** In Affinity 3 (Designer) über das Bedienfeld **Skripte**
-  laden und ausführen.
 - **Acrobat – Plug-in (`.zip`):** ZIP entpacken, `installieren.command` ausführen
   (kopiert die Datei in Acrobats `JavaScripts`-Ordner), Acrobat neu starten – Menü
   **dwb** unter *Bearbeiten*. Siehe beiliegende Anleitung.
