@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Installation · Skripte dwb (Illustrator)</title>
+<style>body{font:16px/1.5 -apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#222}code{background:#eee;padding:1px 5px;border-radius:3px}h1{font-size:26px}</style></head><body>
+<h1>Skripte dwb · Illustrator</h1>
+<p>Bedienfeld für Adobe Illustrator: eigene Skripte hinterlegen, in Ordnern ordnen, einfärben und per Klick starten – statt jedes Mal über <i>Datei › Skripten</i>.</p>
+<h2>macOS</h2>
+<ol><li>Illustrator beenden.</li><li><code>installieren.command</code> doppelklicken (beim ersten Mal: Rechtsklick › Öffnen).</li><li>Illustrator starten: <b>Fenster › Erweiterungen › Skripte dwb</b>. Das Bedienfeld lässt sich andocken.</li></ol>
+<p>Der Installer schaltet für nicht signierte Bedienfelder den CEP-Debugmodus ein (<code>PlayerDebugMode</code>), sonst lädt Illustrator das Panel nicht. Von Hand: Ordner <code>de.dwb.skripte.ai</code> nach <code>~/Library/Application Support/Adobe/CEP/extensions/</code> kopieren und den Debugmodus setzen.</p>
+<h2>Benutzung</h2>
+<p>Das Bedienfeld startet <b>gesperrt</b>: Klick startet ein Skript, Ordner klappen auf und zu – nichts lässt sich versehentlich verschieben. Ein Klick auf <b>Gesperrt</b> entsperrt.</p>
+<p>Entsperrt: <b>+ Skript</b> fügt Dateien hinzu (.jsx, .js, .jsxbin), <b>+ Ordner</b> legt einen leeren Ordner an, <b>Einlesen</b> übernimmt einen Ordner von der Festplatte. Per <b>Ziehen am Griff ⋮⋮</b> sortierst du um (Kante einer Zeile = davor/dahinter, Mitte eines Ordners = hinein; Esc bricht ab). Der Punkt <b>●</b> färbt die Schaltfläche in einer von zehn Farben, ✕ entfernt nur den Listeneintrag – die Datei bleibt.</p>
+<p>Die Liste liegt in <code>~/Library/Application Support/Adobe/dwb/skripte-dwb-illustrator.json</code>. Windows folgt.</p></body></html>

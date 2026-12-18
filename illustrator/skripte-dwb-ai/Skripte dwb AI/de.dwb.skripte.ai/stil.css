@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; padding: 0; font: 11px -apple-system, 'Adobe Clean', Helvetica, sans-serif; color: var(--schrift); background: var(--flaeche); -webkit-user-select: none; user-select: none; overflow: hidden; cursor: default; }
+.rollrahmen { position: relative; min-height: 0; }
+.wand { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+#wandInhalt { height: 100%; padding: 6px; overflow-y: auto; }
+#wandInhalt::-webkit-scrollbar { width: 8px; }
+#wandInhalt::-webkit-scrollbar-thumb { background: var(--rand); border-radius: 4px; }
+
+.leiste { display: flex; flex-wrap: wrap; gap: 4px; }
+.leiste + .leiste { margin-top: 4px; }
+
+.knopf {
+    flex: 1 1 80px; min-width: 60px; height: 24px; padding: 0 6px;
+    font-size: 11px; line-height: 22px; text-align: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; border-radius: 4px;
+    border: 1px solid var(--rand); background-color: var(--knopf); color: var(--schrift);
+    box-sizing: border-box; cursor: pointer;
+}
+.knopf:hover  { background-color: var(--knopf-hell); }
+.knopf:active { background-color: var(--knopf-aktiv); }
+.knopf:focus  { outline: none; border-color: var(--betont); }
+.knopf.klein  { flex: 0 0 auto; min-width: 30px; padding: 0 10px; }
+.knopf.aktiv  { border-color: var(--betont); background-color: var(--knopf-aktiv); }
+.knopf.skript { text-align: left; flex: 1 1 auto; }
+
+input[type="text"] {
+    height: 24px; box-sizing: border-box; padding: 0 6px; font-size: 11px;
+    color: var(--schrift); background-color: var(--feld); border: 1px solid var(--rand); border-radius: 4px;
+}
+input[type="text"]:focus { outline: none; border-color: var(--betont); }
+.suche { flex: 1 1 100px; min-width: 60px; }
+
+/* Baum: Einzug je Ebene setzt das Skript (padding-left); die Ränder sind immer
+   da (transparent), damit die Markierung beim Ziehen nichts verschiebt. */
+.zeile { display: flex; flex-wrap: nowrap; gap: 3px; margin-top: 3px; align-items: center; box-sizing: border-box;
+         border-top: 2px solid transparent; border-bottom: 2px solid transparent; border-radius: 3px; }
+.zeile .eingabe { flex: 1 1 60px; min-width: 40px; }
+.zeile .knopf.mini { flex: 0 0 auto; min-width: 22px; padding: 0 5px; }
+.knopf.ordner { text-align: left; flex: 1 1 auto; font-weight: bold; background-color: var(--flaeche); }
+.knopf.rot { background-color: var(--fehler); color: #ffffff; border-color: var(--fehler); }
+.griff { flex: 0 0 auto; width: 16px; height: 24px; line-height: 24px; text-align: center; color: var(--schrift-leise); cursor: move; }
+.zieht { opacity: 0.4; }
+.dropVor  { border-top-color: var(--betont); }
+.dropNach { border-bottom-color: var(--betont); }
+.dropIn   { border: 2px solid var(--betont); }
+.knopf.skript, .knopf.ordner { font-weight: bold; height: 26px; line-height: 24px; border-radius: 5px; }
+.knopf.punkt { font-size: 14px; }
+.farben { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; align-items: center; }
+.farbe { width: 20px; height: 20px; box-sizing: border-box; border-radius: 4px; border: 2px solid var(--rand); cursor: pointer; }
+.farbe:hover { border-color: var(--schrift); }
+.farbe.gewaehlt { border-color: var(--schrift); }
+.leer { margin-top: 10px; color: var(--schrift-leise); font-size: 10px; line-height: 14px; }
+
+.status { margin-top: 8px; height: 13px; font-size: 10px; color: var(--schrift-leise); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.status.fehler { color: var(--fehler); }
+
+html      { --flaeche: #3a3a3a; --feld: #2b2b2b;
+            --knopf: #545454; --knopf-hell: #646464; --knopf-aktiv: #454545;
+            --rand: #7d7d7d; --schrift: #ffffff; --schrift-leise: #d2d2d2;
+            --betont: #2680eb; --betont-rand: #1473e6; --trenner: #555555;
+            --fehler: #ff8080; }
+html.hell { --flaeche: #f2f2f2; --feld: #ffffff;
+            --knopf: #e0e0e0; --knopf-hell: #ececec; --knopf-aktiv: #cccccc;
+            --rand: #9a9a9a; --schrift: #1a1a1a; --schrift-leise: #4a4a4a;
+            --betont: #2680eb; --betont-rand: #1473e6; --trenner: #cfcfcf;
+            --fehler: #c9252d; }

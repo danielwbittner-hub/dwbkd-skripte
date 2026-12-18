@@ -27,8 +27,8 @@ Illustrator sind aufwändiger – die beiliegende Anleitung führt dort Klick f�
 
 ## Inhalt
 
-- [Adobe InDesign](#adobe-indesign) – 4 UXP-Bedienfelder, 36 Skripte, 3 Satz-Werkzeuge
-- [Adobe Illustrator](#adobe-illustrator) – 1 CEP-Bedienfeld, 7 Werkzeuge
+- [Adobe InDesign](#adobe-indesign) – 4 UXP-Bedienfelder, 37 Skripte, 3 Satz-Werkzeuge
+- [Adobe Illustrator](#adobe-illustrator) – 2 CEP-Bedienfelder, 7 Werkzeuge
 - [Adobe Acrobat](#adobe-acrobat) – Druckvorstufen-Plug-in (Menü „dwb“)
 
 Jedes Werkzeug lässt sich einzeln herunterladen; je Programm gibt es außerdem
@@ -68,6 +68,7 @@ Installer und Anleitung.
 | **Grundlinienraster-Prüfer** | `grundlinienraster-pruefer.zip` | Zeigt Rasterweite und Start, zählt Absätze neben dem Raster, listet Formate ohne „am Raster ausrichten“ und setzt das Raster auf Wunsch aus dem Zeilenabstand eines Formats. |
 | **Zeichenabweichungen** | `zeichenabweichungen.zip` | Palette: findet Textstellen, die in Schrift, Größe, Farbe oder Laufweite vom Absatzformat abweichen (Fett/Kursiv wahlweise ignoriert), Klick markiert, Zurücksetzen nach Wahl. |
 | **Seiten zu Ebenen** | `seiten-zu-ebenen.zip` | Fasst alle Seiten auf einer Seite zusammen: jede bisherige Seite wird zu einer Ebene („Seite 1“ oben), Position und Stapelreihenfolge bleiben, Musterobjekte (Hintergründe) werden mitgenommen. Ein Rückgängig-Schritt. |
+| **Siebdruck-Raster** | `siebdruck-raster.zip` | Verwandelt ausgewählte Flächen in ein Siebdruck-Halbtonraster aus Vektorpunkten (Kreis, Quadrat, Raute, Linie): Rasterweite, Winkel, Deckung und Verlauf einstellbar, Farbe der Fläche bleibt, sauber im Rahmen beschnitten, ein Rückgängig-Schritt. |
 | **Schriften-Report** | `schriften-report.zip` | Listet alle Schriften (Typ, Status, Verwendung in Formaten) und ersetzt eine Schrift durch eine andere – im Text und in Absatz-/Zeichenformaten. Auch für fehlende Schriften. |
 | **Seiten-Prüfer** | `seiten-pruefer.zip` | Prüft je Seite die Musterseite, überschriebene Musterobjekte und die Seitenzahl-Marke; weist Seiten ohne Musterseite auf Wunsch der häufigsten zu. |
 | **Ebenen-Manager** | `ebenen-manager.zip` | Palette für Ebenen: alle zeigen/sperren, per Namensmuster ein-/ausblenden, Preset „Kundenansicht“, Meldung leerer Ebenen. |
@@ -110,6 +111,7 @@ Installer und Anleitung.
 | Werkzeug | Datei | Beschreibung |
 |---|---|---|
 | **dwbkd Skripte** | `dwbkd-skripte-panel.zip` | Andockbares Bedienfeld, das alle Skripte eines Ordners als Schaltflächen auflistet und unverändert startet (Tasten 1–9). Neue Skripte brauchen keine Einrichtung: Datei in den Ordner legen, neu einlesen, fertig. |
+| **Skripte dwb (Illustrator)** | `skripte-dwb-ai.zip` | Eigene Skript-Ablage zum Anklicken für Illustrator: Skripte oder Ordner hinterlegen, verschachtelt ordnen, per Ziehen sortieren, in 10 Farben einfärben, per Klick starten – mit Sperre gegen Verschieben. macOS (Windows folgt). |
 
 ### Skripte
 
