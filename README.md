@@ -5,8 +5,9 @@ Illustrator** und **Adobe Acrobat** – entstanden aus der täglichen
 Arbeit in Satz, Reinzeichnung und Druckvorstufe. Kleine Helfer, die
 wiederkehrende Handgriffe abnehmen.
 
-Dieselben Werkzeuge stehen mit ausführlichen Beschreibungen auch unter
-**<https://dwbkd.de/scripte.html>** zum Download bereit.
+**Download:** hier auf GitHub, im Ordner des jeweiligen Programms – Datei anklicken
+und „Download raw file“ wählen. Ausführliche Beschreibungen zu den Werkzeugen gibt es
+unter **<https://dwbkd.de/scripte.html>**.
 
 **Installation:** In jedem Download-ZIP liegt eine Schritt-für-Schritt-Anleitung
 `INSTALLATION - bitte zuerst lesen.html` (macOS und Windows). Einfache **Skripte**
@@ -67,7 +68,7 @@ Installer und Anleitung.
 | **Übersatz-Sammler** | `uebersatz-sammler.zip` | Palette: listet alle Textabschnitte mit Übersatz (Seite, Anfang, überstehende Zeichen), Klick springt hin; „Folgeseiten anlegen“ hängt neue Seiten mit verketteten Rahmen an, bis der Text passt. |
 | **Grundlinienraster-Prüfer** | `grundlinienraster-pruefer.zip` | Zeigt Rasterweite und Start, zählt Absätze neben dem Raster, listet Formate ohne „am Raster ausrichten“ und setzt das Raster auf Wunsch aus dem Zeilenabstand eines Formats. |
 | **Zeichenabweichungen** | `zeichenabweichungen.zip` | Palette: findet Textstellen, die in Schrift, Größe, Farbe oder Laufweite vom Absatzformat abweichen (Fett/Kursiv wahlweise ignoriert), Klick markiert, Zurücksetzen nach Wahl. |
-| **Seiten zu Ebenen** | `seiten-zu-ebenen.zip` | Fasst alle Seiten auf einer Seite zusammen: jede bisherige Seite wird zu einer Ebene („Seite 1“ oben), Position und Stapelreihenfolge bleiben, Musterobjekte (Hintergründe) werden mitgenommen. Ein Rückgängig-Schritt. |
+| **Seiten zu Ebenen** | `seiten-zu-ebenen.jsx` | Fasst alle Seiten auf einer Seite zusammen: jede bisherige Seite wird zu einer Ebene („Seite 1“ oben), Position und Stapelreihenfolge bleiben, Musterobjekte (Hintergründe) werden mitgenommen. Ein Rückgängig-Schritt. |
 | **Siebdruck-Raster** | `siebdruck-raster.zip` | Verwandelt ausgewählte Flächen in ein Siebdruck-Halbtonraster aus Vektorpunkten (Kreis, Quadrat, Raute, Linie): Rasterweite, Winkel, Deckung und Verlauf einstellbar, Farbe der Fläche bleibt, sauber im Rahmen beschnitten, ein Rückgängig-Schritt. |
 | **Schriften-Report** | `schriften-report.zip` | Listet alle Schriften (Typ, Status, Verwendung in Formaten) und ersetzt eine Schrift durch eine andere – im Text und in Absatz-/Zeichenformaten. Auch für fehlende Schriften. |
 | **Seiten-Prüfer** | `seiten-pruefer.zip` | Prüft je Seite die Musterseite, überschriebene Musterobjekte und die Seitenzahl-Marke; weist Seiten ohne Musterseite auf Wunsch der häufigsten zu. |
