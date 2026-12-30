@@ -49,7 +49,7 @@ Installer und Anleitung.
 | **Ansicht dwb** | `ansicht-dwb.zip` | Feste Zoomknöpfe (Seite, 100 %, Objekt, Montagefläche) und beliebig viele eigene, benannte Zoomstufen. Ein Knopf legt Hilfslinien an exakt eingetippten Positionen an – waagerecht wie senkrecht, mehrere auf einmal, auf Wunsch für alle Seiten. |
 | **Export dwb** | `export-dwb.zip` | Beliebig viele eigene Export-Knöpfe für PDF, JPG und PNG – jeder Knopf ein fertiger Export ohne Dialog. Zielordner, Dateiname mit Platzhaltern, Umfang, Farbraum und Größe stehen einmalig in den Einstellungen. |
 | **Prüfung dwb** | `pruefung-dwb.zip` | Reinzeichnungs-Ampel: ein Klick prüft auf Übersatztext, fehlende/geänderte Verknüpfungen, RGB-Bilder, zu geringe Auflösung, Haarlinien und Objekte außerhalb des Anschnitts. Klick auf einen Fund wählt das Objekt aus und passt es ins Fenster ein. |
-| **Skripte dwb** | `skripte-dwb.zip` | Eigene Ablage zum Anklicken: Skripte und InDesign-Menübefehle als Knöpfe mit Symbol und Farbe, in verschachtelten Ordnern, als Kacheln oder Liste, per Ziehen sortierbar. Bis zu zwölf Knöpfe lassen sich auf Tastenkürzel legen. Mit Sperre gegen versehentliches Verschieben. macOS (Windows folgt). |
+| **Skripte dwb** | `skripte-dwb.zip` | Eigene Ablage zum Anklicken: Skripte und InDesign-Menübefehle als Knöpfe mit Symbol (71 zur Wahl) und Farbe, mit fertigen Ordnern zum Ausrichten und für Rahmen und Objekte, bis zu fünf frei platzierbare Panels, Presets als Datei, in verschachtelten Ordnern, als Kacheln oder Liste, per Ziehen sortierbar. Bis zu zwölf Knöpfe lassen sich auf Tastenkürzel legen. Mit Sperre gegen versehentliches Verschieben. macOS (Windows folgt). |
 
 ### Skripte
 

@@ -2,9 +2,12 @@
 // „Skripte dwb“. ExtendScript (ES3): kein JSON, kein forEach.
 // © 2026 dwbkd · www.dwbkd.de
 
-// Die Belegung steht in derselben Datei, die das Bedienfeld speichert.
-var DWB_LISTE = Folder.userData + "/Adobe/UXP/PluginsStorage/IDSN/" + parseInt(app.version, 10) +
-                "/External/de.dwb.skripte/PluginData/skripte.json";
+// Die Belegung steht in denselben Dateien, die die Bedienfelder speichern (je Panel eine).
+var DWB_PANELS = 5;
+function dwbOrdner(n) {
+    return Folder.userData + "/Adobe/UXP/PluginsStorage/IDSN/" + parseInt(app.version, 10) +
+           "/External/de.dwb.skripte" + (n > 1 ? n : "") + "/PluginData/";
+}
 
 // Probelauf: nur sagen, was passieren würde.
 function dwbProbe() { return $.global.dwbProbelauf === true; }
@@ -31,13 +34,19 @@ function dwbBefehl(id, bereich, orig) {
     return "";
 }
 
-function dwbListe() {
-    var f = File(DWB_LISTE);
+// Inhalt der Liste eines Panels als Text, "" wenn es keine gibt.
+function dwbLies(n) {
+    var f = File(dwbOrdner(n) + "skripte.json");
     f.encoding = "UTF-8";
-    if (!f.exists || !f.open("r")) return null;
+    if (!f.exists || !f.open("r")) return "";
     var t = f.read();
     f.close();
-    t = t.replace(/^\uFEFF/, "");
+    return t.replace(/^\uFEFF/, "");
+}
+
+function dwbListe(n) {
+    var t = dwbLies(n);
+    if (!t) return null;
     // Nur reines JSON auswerten (Prüfung wie in json2.js).
     var rest = t.replace(/\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4})/g, "@")
                 .replace(/"[^"\\\n\r]*"|true|false|null|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g, "]")
@@ -56,8 +65,12 @@ function dwbSuche(liste, n) {
 }
 
 function dwbTaste(n) {
-    var m = "", j = dwbListe(), k = (j && j.baum) ? dwbSuche(j.baum, n) : null;
-    if (!j || !j.baum) m = "Die Belegung wurde nicht gefunden oder ist nicht lesbar. Öffne einmal das Bedienfeld „Skripte dwb“.\n\n" + DWB_LISTE;
+    var m = "", k = null, lesbar = false;
+    for (var p = 1; p <= DWB_PANELS && !k; p++) {
+        var j = dwbListe(p);
+        if (j && j.baum) { lesbar = true; k = dwbSuche(j.baum, n); }
+    }
+    if (!lesbar) m = "Die Belegung wurde nicht gefunden oder ist nicht lesbar. Öffne einmal das Bedienfeld „Skripte dwb“.\n\n" + dwbOrdner(1);
     else if (!k) m = "Taste " + n + " ist noch nicht belegt.\n\nIm Bedienfeld „Skripte dwb“ entsperren, beim Knopf auf ✎ und Taste " + n + " wählen.";
     else if (k.typ === "befehl") m = dwbBefehl(k.befehl, k.bereich, k.orig);
     else {
@@ -70,9 +83,41 @@ function dwbTaste(n) {
     return m;
 }
 
+// Tasten der anderen Panels, je Zeile: Taste, Panel, Name.
+function dwbBelegt(eigen) {
+    var z = [];
+    function sammeln(l, p) {
+        for (var i = 0; i < l.length; i++) {
+            var k = l[i];
+            if (k.typ === "ordner") sammeln(k.kinder || [], p);
+            else if (k.taste) z.push(k.taste + "\t" + p + "\t" + String(k.name).replace(/[\t\r\n]/g, " "));
+        }
+    }
+    for (var p = 1; p <= DWB_PANELS; p++) {
+        if (p === eigen) continue;
+        var j = dwbListe(p);
+        if (j && j.baum) sammeln(j.baum, p);
+    }
+    return z.join("\n");
+}
+
+// Preset in ein anderes Panel legen; dessen alter Stand bleibt als skripte.vor-laden.json.
+function dwbSchreibe(n, text) {
+    var o = Folder(dwbOrdner(n));
+    if (!o.exists && !o.create()) return "Ordner lässt sich nicht anlegen: " + o.fsName;
+    var f = File(o.fsName + "/skripte.json");
+    if (f.exists && dwbLies(n) === text) return "";
+    if (f.exists && !f.copy(o.fsName + "/skripte.vor-laden.json")) return "Sicherung fehlgeschlagen.";
+    f.encoding = "UTF-8";
+    if (!f.open("w")) return "Schreiben fehlgeschlagen: " + f.fsName;
+    var gut = f.write(text);
+    f.close();
+    return gut ? "" : "Schreiben fehlgeschlagen: " + f.fsName;
+}
+
 // Für den Knopf „Vorschläge“: die Anpassen-Befehle samt Namen in der Programmsprache.
-function dwbVorschlaege() {
-    var ids = [11291, 11347, 11293, 11294], z = [];
+function dwbVorschlaege(ids) {
+    var z = [];
     for (var i = 0; i < ids.length; i++) {
         var a = app.menuActions.itemByID(ids[i]);
         if (a.isValid) z.push(ids[i] + "\t" + a.area + "\t" + a.name);

@@ -16,7 +16,12 @@
       <div role="button" tabindex="0" id="addBefehl" class="knopf" title="Einen InDesign-Menübefehl als Knopf hinzufügen">+ Befehl</div>
       <div role="button" tabindex="0" id="addGruppe" class="knopf" title="Neuen, leeren Ordner in der Liste anlegen">+ Ordner</div>
       <div role="button" tabindex="0" id="einlesen"  class="knopf" title="Einen Ordner von der Festplatte einlesen (Unterordner bleiben Ordner)">Einlesen</div>
-      <div role="button" tabindex="0" id="vorschlag" class="knopf" title="Ordner „Rahmen“ mit den Anpassen-Befehlen und „Höhe wächst mit“ anlegen">Vorschläge</div>
+      <div role="button" tabindex="0" id="vorschlag" class="knopf" title="Fertige Ordner anlegen: Rahmen, Ausrichten, Objekt">Vorschläge</div>
+    </div>
+    <div class="leiste" id="vorschlagLeiste" style="display:none"></div>
+    <div class="leiste" id="presetLeiste" style="display:none">
+      <div role="button" tabindex="0" id="presetSpeichern" class="knopf" title="Alle fünf Panels mit Knöpfen, Farben, Tasten und Ansicht in eine Datei sichern">Preset speichern</div>
+      <div role="button" tabindex="0" id="presetLaden" class="knopf" title="Eine Preset-Datei laden. Ersetzt die Knöpfe aller Panels.">Preset laden</div>
     </div>
     <div class="leiste" id="ansichtLeiste" style="display:none">
       <div role="button" tabindex="0" id="artWahl"     class="knopf" title="Ansicht wechseln: Kacheln, nur Symbole, Liste">Kacheln</div>
@@ -27,6 +32,7 @@
     <div class="status" id="status">bereit</div>
   </div>
   </div>
+  <script src="panel.js"></script>
   <script src="index.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // ============================================================================
-// Skripte dwb — UXP-Bedienfeld für Adobe InDesign                Version 1.3
+// Skripte dwb — UXP-Bedienfeld für Adobe InDesign                Version 1.4
 // ----------------------------------------------------------------------------
 // Eigene Ablage zum Anklicken: Skriptdateien und InDesign-Menübefehle als
 // Knöpfe, mit Symbol und Farbe, in verschachtelten Ordnern, als Kacheln oder
@@ -14,6 +14,10 @@
 //    Ordner hinein; Ordner lassen sich in Ordner ziehen. Die Pfeile ↑ ↓ tun
 //    dasselbe in kleinen Schritten.
 //
+// Das Bedienfeld gibt es PANELS-mal: installieren.command legt je Panel ein eigenes
+// Plugin aus diesem Ordner an (panel.js sagt, welches). Jedes hat seine eigene
+// Liste; Tasten gelten über alle hinweg. Ein Preset sichert alle Panels in einer Datei.
+//
 // Die Liste liegt im Datenordner des Plugins (skripte.json). Von Skripten werden
 // nur die PFADE gemerkt: Die Skripte bleiben, wo sie sind, und laufen wie aus dem
 // Skriptbedienfeld (app.doScript).
@@ -23,9 +27,45 @@
 const DATEI = "skripte.json";
 const SICHERUNG = "skripte.bak.json";
 const SICHERUNG_V3 = "skripte.v3.json";             // einmalig: Stand vor Version 1.3
+const SICHERUNG_LADEN = "skripte.vor-laden.json";    // Stand vor dem letzten „Preset laden“
+const PANELS = 5;                                    // so viele Bedienfelder legt installieren.command an
+const PANEL = window.PANEL_NR || 1;                  // aus panel.js
 // Selbst gezeichnete Symbole, je eines hell und dunkel in symbole/
-const SYMBOLE = ["rahmen", "waechst", "fuellen", "einpassen", "mitte", "besen", "uebersatz", "typo",
-                 "haken", "pdf", "anschnitt", "sichern", "ebenen", "lineal", "stern", "blitz"];
+// Symbole je Thema: [Dateiname in symbole/, Bezeichnung]. Gezeichnet werden sie von ../symbole.py.
+const SYMBOL_GRUPPEN = [
+    ["Ausrichten", [["links", "Links ausrichten"], ["hmitte", "Waagerecht zentrieren"], ["rechts", "Rechts ausrichten"],
+        ["oben", "Oben ausrichten"], ["vmitte", "Senkrecht zentrieren"], ["unten", "Unten ausrichten"]]],
+    ["Abstand", [["abstand_h", "Abstand waagerecht"], ["abstand_v", "Abstand senkrecht"], ["verteilen_h", "Verteilen waagerecht"],
+        ["verteilen_v", "Verteilen senkrecht"], ["breite", "Breite"], ["hoehe", "Höhe"], ["lineal", "Lineal"]]],
+    ["Rahmen", [["rahmen", "Textrahmen"], ["waechst", "Höhe wächst"], ["fuellen", "Bild füllt"], ["einpassen", "Einpassen"],
+        ["mitte", "Inhalt zentrieren"], ["platzieren", "Platzieren"], ["verknuepfung", "Verknüpfung"], ["zuschneiden", "Zuschneiden"]]],
+    ["Objekt", [["gruppieren", "Gruppieren"], ["gruppe_auf", "Gruppierung aufheben"], ["vorne", "Nach vorn"], ["hinten", "Nach hinten"],
+        ["sperren", "Sperren"], ["entsperren", "Entsperren"], ["drehen_r", "Rechtsherum drehen"], ["drehen_l", "Linksherum drehen"],
+        ["spiegeln_h", "Waagerecht spiegeln"], ["spiegeln_v", "Senkrecht spiegeln"], ["duplizieren", "Duplizieren"], ["ecken", "Ecken"],
+        ["umfluss", "Textumfluss"], ["ebenen", "Ebenen"], ["farbe", "Farbe"]]],
+    ["Text", [["text_links", "Text linksbündig"], ["text_mitte", "Text zentriert"], ["text_rechts", "Text rechtsbündig"],
+        ["text_block", "Blocksatz"], ["grundlinien", "Grundlinienraster"], ["typo", "Schrift"], ["zeilenabstand", "Zeilenabstand"],
+        ["laufweite", "Laufweite"], ["spalten", "Spalten"], ["tabelle", "Tabelle"], ["format", "Format"], ["optionen", "Optionen"],
+        ["uebersatz", "Übersatz"], ["pfade", "In Pfade umwandeln"], ["steuerzeichen", "Verborgene Zeichen"], ["suchen", "Suchen"],
+        ["rechtschreibung", "Rechtschreibung"]]],
+    ["Ansicht", [["seite_neu", "Neue Seite"], ["anschnitt", "Anschnitt"], ["hilfslinien", "Hilfslinien"], ["raster", "Raster"],
+        ["vorschau", "Vorschau"], ["ueberdrucken", "Überdrucken"], ["zoom", "Zoom"]]],
+    ["Datei", [["pdf", "PDF"], ["export", "Exportieren"], ["paket", "Verpacken"], ["drucken", "Drucken"], ["sichern", "Sichern"],
+        ["ordner", "Ordner"]]],
+    ["Sonstiges", [["haken", "Haken"], ["stern", "Stern"], ["blitz", "Blitz"], ["besen", "Aufräumen"], ["aktualisieren", "Aktualisieren"]]]
+];
+const SYMBOLE = [].concat(...SYMBOL_GRUPPEN.map(g => g[1].map(s => s[0])));
+// Fertige Ordner für „Vorschläge“: [Befehlsnummer, Name, Symbol, Farbe]
+const VORSCHLAEGE = [
+    ["Rahmen", [[11291, "Rahmen an Text", "rahmen", "#2F6FED"], [11347, "Bild füllt", "fuellen"],
+        [11293, "Bild passt", "einpassen"], [11294, "Zentrieren", "mitte"]]],
+    ["Ausrichten", [[11333, "Links", "links"], [11334, "Mitte ↔", "hmitte"], [11335, "Rechts", "rechts"],
+        [11336, "Oben", "oben"], [11337, "Mitte ↕", "vmitte"], [11338, "Unten", "unten"],
+        [11346, "Abstand ↔", "abstand_h"], [11345, "Abstand ↕", "abstand_v"]]],
+    ["Objekt", [[118844, "Gruppieren", "gruppieren"], [118845, "Gruppe lösen", "gruppe_auf"], [11283, "Nach vorn", "vorne"],
+        [11286, "Nach hinten", "hinten"], [11304, "Sperren", "sperren"], [11395, "Alles entsperren", "entsperren"],
+        [118812, "90° rechts", "drehen_r"]]]
+];
 const ANSICHTEN = { kachel: "Kacheln", symbol: "Nur Symbole", liste: "Liste" };
 const GROESSEN = { klein: "Klein", mittel: "Mittel", gross: "Groß" };
 const TASTEN = 12;
@@ -38,6 +78,7 @@ const FARBEN = [["Rot", "#E5322D"], ["Orange", "#F28C28"], ["Gelb", "#FFD400"], 
                 ["Blau", "#2F6FED"], ["Violett", "#7C4DFF"], ["Pink", "#EC4899"], ["Schwarz", "#1A1A1A"], ["Sand", "#E8D9B5"]];
 const HEX = /^#[0-9a-f]{6}$/i;
 const MAX_TIEFE = 3;
+let symbolThema = null;                              // im Einstellkasten angeklicktes Symbol-Thema
 
 let baum = [];               // Knoten: { typ: "skript", name, pfad } | { typ: "befehl", name, befehl, bereich }
                              //         | { typ: "ordner", name, offen, kinder: [] }
@@ -60,6 +101,10 @@ let zeilen = [];             // sichtbare Zeilen: { el, k }
 let drag = null;
 let farbWahl = null;         // Knoten, dessen Farbleiste gerade offen ist
 let entfernBitte = null;     // Ordner, der gerade „wirklich?“ zeigt
+let ladenBitte = false;      // „Preset laden“ zeigt gerade „wirklich?“
+let dateiStand = null;       // zuletzt gelesener oder geschriebener Inhalt von skripte.json
+let pruefeGerade = false;
+let fremdTasten = {};        // Tasten, die in anderen Panels belegt sind: { nr: { panel, name } }
 
 function indesign() { return require("indesign"); }
 function dateisystem() { return require("uxp").storage.localFileSystem; }
@@ -185,7 +230,7 @@ async function laden() {
         try { datei = await ord.getEntry(DATEI); } catch (e) { datei = null; }
         if (datei) {
             let j, text;
-            try { text = await datei.read(); j = JSON.parse(text); }
+            try { text = String(await datei.read()); dateiStand = text; j = JSON.parse(text.replace(/^\uFEFF/, "")); }
             catch (e) {
                 speichernOK = false;
                 statusFehler("Liste beschädigt — Änderungen werden NICHT gespeichert (skripte.json im Plugin-Datenordner).");
@@ -196,13 +241,16 @@ async function laden() {
             else if (j && Array.isArray(j.eintraege)) baum = ausFlacherListe(j.eintraege);
             else if (Array.isArray(j)) baum = ausFlacherListe(j);
         }
-        // Jede Taste gehört nur einem Knopf.
-        const belegt = {};
-        alleEintraege(baum).forEach(k => { if (belegt[k.taste]) k.taste = 0; else if (k.taste) belegt[k.taste] = true; });
+        tastenBereinigen();
         bearbeitet = null;
         speichernOK = true;
     } catch (e) { statusFehler("Liste konnte nicht gelesen werden: " + e); }
     geladen = true;
+}
+// Jede Taste gehört nur einem Knopf.
+function tastenBereinigen() {
+    const belegt = {};
+    alleEintraege(baum).forEach(k => { if (belegt[k.taste]) k.taste = 0; else if (k.taste) belegt[k.taste] = true; });
 }
 // Die Liste aus Version 1.2 bleibt einmalig als skripte.v3.json liegen.
 async function altSichern(ord, text) {
@@ -240,6 +288,7 @@ function speichern() {
             }
             const datei = await ord.createFile(DATEI, { overwrite: true });
             await datei.write(inhalt);
+            dateiStand = String(await datei.read());
         } catch (e) { statusFehler("Speichern fehlgeschlagen: " + e); }
     });
     return schreibKette;
@@ -390,14 +439,35 @@ function trefferZeigen(k, eingabe, kasten) {
     if (String(eingabe).trim() && !gefunden.length) kasten.appendChild(hinweis("Kein Befehl gefunden."));
     if (gefunden.length > MAX_TREFFER) kasten.appendChild(hinweis((gefunden.length - MAX_TREFFER) + " weitere — genauer suchen."));
 }
-function befehlAnlegen() {
+async function befehlAnlegen() {
     const k = befehl({});
-    baum.push(k); bearbeitet = k; farbWahl = null;
-    speichern(); zeichnen();
+    baum.push(k); farbWahl = null;
+    speichern(); status("Befehl suchen und anklicken.");
+    await fremdTastenHolen();
+    bearbeitet = k; zeichnen();
     try { const f = document.querySelector(".suchbefehl"); if (f) { f.focus(); f.scrollIntoView(); } } catch (e) {}
-    status("Befehl suchen und anklicken.");
+}
+async function fremdTastenLesen() {
+    const f = {};
+    (await mitKern("dwbBelegt(" + PANEL + ")")).split("\n").forEach(z => {
+        const t = z.split("\t");
+        if (t.length === 3) f[t[0]] = { panel: t[1], name: t[2] };
+    });
+    fremdTasten = f;
+}
+// Vor dem Öffnen lesen und erst dann zeichnen: ein späteres Neuzeichnen nähme dem Suchfeld den Cursor.
+async function fremdTastenHolen() {
+    try { await fremdTastenLesen(); } catch (e) { statusFehler("Tasten der anderen Panels: " + e); }
+}
+async function kastenOeffnen(k) {
+    farbWahl = null;
+    if (bearbeitet === k) { bearbeitet = null; zeichnen(); return; }
+    await fremdTastenHolen();
+    bearbeitet = k; zeichnen();
 }
 function tasteSetzen(k, n) {
+    const fremd = fremdTasten[n];
+    if (fremd) { statusFehler("Taste " + n + " ist in Panel " + fremd.panel + " belegt („" + fremd.name + "“)."); return; }
     alleEintraege(baum).forEach(x => { if (x !== k && x.taste === n) x.taste = 0; });
     k.taste = n;
     speichern(); zeichnen();
@@ -411,29 +481,126 @@ async function dateiWechseln(k) {
         await speichern(); zeichnen();
     } catch (e) { statusFehler("Datei wählen: " + e); }
 }
-// Legt den Ordner „Rahmen“ mit den Anpassen-Befehlen und „Höhe wächst mit“ an.
-async function vorschlaege() {
-    if (baum.some(k => k.typ === "ordner" && k.name === "Rahmen")) { status("Den Ordner „Rahmen“ gibt es schon."); return; }
+// Legt die fertigen Ordner an oder füllt auf, was in ihnen fehlt; nichts wird ersetzt oder entfernt.
+async function vorschlaege(nur) {
+    const dran = VORSCHLAEGE.filter(v => !nur || v[0] === nur).map(v => {
+        const o = baum.find(k => k.typ === "ordner" && k.name === v[0]);
+        const da = o ? o.kinder : [];
+        return { name: v[0], ordner: o, fehlt: v[1].filter(b => !da.some(k => k.befehl === b[0])),
+                 hoehe: v[0] === "Rahmen" && !da.some(k => /Hoehe-automatisch/.test(k.pfad)) };
+    }).filter(x => x.fehlt.length || x.hoehe);
+    if (!dran.length) { status(nur ? "„" + nur + "“ ist schon vollständig." : "Die Vorschläge sind schon angelegt."); return; }
     try {
-        const vorlage = { 11291: ["Rahmen an Text", "rahmen", "#2F6FED"], 11347: ["Bild füllt", "fuellen", ""],
-                          11293: ["Bild passt", "einpassen", ""], 11294: ["Zentrieren", "mitte", ""] };
-        const kinder = [];
+        const ids = [].concat(...dran.map(x => x.fehlt.map(b => b[0])));
+        const info = {};
         let hoehe = "";
-        (await mitKern("dwbVorschlaege()")).split("\n").forEach(z => {
+        (await mitKern("dwbVorschlaege([" + ids.join(",") + "])")).split("\n").forEach(z => {
             const t = z.split("\t");
             if (t[0] === "skript") hoehe = t[1];
-            else if (vorlage[t[0]]) {
-                const v = vorlage[t[0]];
-                kinder.push(befehl({ name: v[0], befehl: t[0], bereich: t[1], orig: t[2], symbol: v[1], farbe: v[2] }));
-            }
+            else info[t[0]] = t;
         });
-        if (hoehe) kinder.splice(1, 0, skript(hoehe, "Höhe wächst mit", "#2F6FED", { symbol: "waechst" }));
-        baum.push(ordner("Rahmen", kinder));
+        dran.forEach(x => {
+            const neu = x.fehlt.filter(b => info[b[0]]).map(b =>
+                befehl({ name: b[1], befehl: b[0], bereich: info[b[0]][1], orig: info[b[0]][2], symbol: b[2], farbe: b[3] }));
+            if (x.hoehe && hoehe) neu.splice(x.ordner ? neu.length : 1, 0, skript(hoehe, "Höhe wächst mit", "#2F6FED", { symbol: "waechst" }));
+            if (x.ordner) { x.ordner.kinder.push(...neu); x.ordner.offen = true; }
+            else baum.push(ordner(x.name, neu));
+        });
         await speichern(); zeichnen();
-        if (hoehe) status("Ordner „Rahmen“ angelegt.");
-        else statusFehler("„Höhe wächst mit“ fehlt im Skriptbedienfeld — installieren.command erneut ausführen.");
+        if (!hoehe && dran.some(x => x.hoehe)) statusFehler("„Höhe wächst mit“ fehlt im Skriptbedienfeld — installieren.command erneut ausführen.");
+        else status("Angelegt: " + dran.map(x => x.name).join(", "));
     } catch (e) { statusFehler("Vorschläge: " + e); }
 }
+
+// ------------------------------------------------------------------- Presets
+// Eine Datei für alle Panels: { dwbPreset: 1, panels: { "1": { ansicht, baum }, … } }.
+// Eine einzelne Liste (skripte.json, Sicherung) lässt sich ebenfalls laden, dann in dieses Panel.
+async function presetSpeichern() {
+    if (!speichernOK) { statusFehler("Die Liste dieses Panels ist beschädigt, nichts gespeichert."); return; }
+    try {
+        const panels = {};
+        let inhalt = false;
+        for (let n = 1; n <= PANELS; n++) {
+            let teil = { ansicht: ansicht, baum: ordnerKopie(baum) };
+            if (n !== PANEL) {
+                const text = await mitKern("dwbLies(" + n + ")");
+                try { teil = text ? JSON.parse(text) : { baum: [] }; } catch (e) { teil = null; }
+                if (!teil || !Array.isArray(teil.baum)) { statusFehler("Panel " + n + " ist nicht lesbar, nichts gespeichert."); return; }
+            }
+            inhalt = inhalt || teil.baum.length > 0;
+            panels[n] = { version: 4, ansicht: ansichtLesen(teil.ansicht), baum: teil.baum };
+        }
+        if (!inhalt) { status("Noch nichts zu speichern."); return; }
+        const datei = await dateisystem().getFileForSaving("Skripte-Preset.json", { types: ["json"] });
+        if (!datei) return;
+        await datei.write(JSON.stringify({ dwbPreset: 1, panels: panels }, null, 1));
+        status("Preset gespeichert: " + datei.name);
+    } catch (e) { statusFehler("Preset speichern: " + e); }
+}
+// Prüft alles, bevor etwas ersetzt wird. Ergebnis: [[Panelnummer, Teil], …]
+function presetTeile(text) {
+    let j = null;
+    try { j = JSON.parse(String(text).replace(/^\uFEFF/, "")); } catch (e) {}
+    const teile = j && j.panels ? j.panels : j && Array.isArray(j.baum) ? { [PANEL]: j } : {};
+    const nummern = Object.keys(teile).map(Number).filter(n => n >= 1 && n <= PANELS);
+    if (!nummern.length || !nummern.every(n => teile[n] && Array.isArray(teile[n].baum) && !(teile[n].version > 4)))
+        throw new Error("Das ist kein Preset von „Skripte dwb“ (oder eines aus einer neueren Version).");
+    return nummern.map(n => [n, teile[n]]);
+}
+function ladenKnopf() { const e = document.getElementById("presetLaden"); if (e) e.textContent = ladenBitte ? "wirklich?" : "Preset laden"; }
+// Zweimal klicken: Laden ersetzt die Knöpfe. Der alte Stand bleibt als skripte.vor-laden.json.
+async function presetLaden() {
+    if (!ladenBitte) {
+        ladenBitte = true; ladenKnopf();
+        setTimeout(() => { ladenBitte = false; ladenKnopf(); }, 3500);
+        status("Ein Preset ersetzt die Knöpfe aller Panels — nochmal klicken.");
+        return;
+    }
+    ladenBitte = false; ladenKnopf();
+    try {
+        let datei = await dateisystem().getFileForOpening({ types: ["json"] });
+        if (Array.isArray(datei)) datei = datei[0];
+        if (!datei) return;
+        const text = String(await datei.read());
+        const teile = presetTeile(text);
+        // Andere Panels: Datei schreiben, sie merken die Änderung selbst.
+        for (const [n, teil] of teile) {
+            if (n === PANEL) continue;
+            const inhalt = JSON.stringify({ version: 4, gesperrt: true, ansicht: ansichtLesen(teil.ansicht), baum: ordnerKopie(normalisieren(teil.baum)) }, null, 1);
+            const meldung = await mitKern("dwbSchreibe(" + n + ", " + literal(inhalt) + ")");
+            if (meldung) throw new Error("Panel " + n + ": " + meldung);
+        }
+        const eigen = teile.find(t => t[0] === PANEL);
+        if (eigen) {
+            await schreibKette;
+            const ord = await datenOrdner();
+            let alt = null;
+            try { alt = await (await ord.getEntry(DATEI)).read(); } catch (e) { /* noch keine Datei */ }
+            if (alt !== null) await (await ord.createFile(SICHERUNG_LADEN, { overwrite: true })).write(alt);
+            baum = normalisieren(eigen[1].baum); ansicht = ansichtLesen(eigen[1].ansicht);
+            tastenBereinigen();
+            // Eine einzelne Liste kennt die anderen Panels nicht: deren Tasten behalten Vorrang.
+            if (text.indexOf('"panels"') < 0) { await fremdTastenLesen(); alleEintraege(baum).forEach(k => { if (fremdTasten[k.taste]) k.taste = 0; }); }
+            bearbeitet = null; farbWahl = null; entfernBitte = null; symbolThema = null;
+            speichernOK = true;
+            await speichern(); ansichtAnzeigen(); zeichnen();
+        }
+        status("Preset geladen (Panel " + teile.map(t => t[0]).join(", ") + ").");
+    } catch (e) { statusFehler("Preset laden: " + ((e && e.message) || e)); }
+}
+// Ein anderes Panel kann hier ein Preset abgelegt haben: dann neu laden.
+async function aussenPruefen() {
+    if (pruefeGerade) return;
+    pruefeGerade = true;
+    try {
+        const kette = schreibKette;
+        await kette;
+        const text = String(await (await (await datenOrdner()).getEntry(DATEI)).read());
+        if (kette === schreibKette && text !== dateiStand) { ziehenAbbruch(); await laden(); sperreAnzeigen(); zeichnen(); status("Preset übernommen."); }
+    } catch (e) { /* noch keine Datei */ }
+    pruefeGerade = false;
+}
+
 function ansichtWeiter(feld) {
     if (feld === "spalten") ansicht.spalten = ansicht.spalten % 6 + 1;
     else {
@@ -534,19 +701,27 @@ function einstellKasten(k, tiefe) {
     }
 
     e.appendChild(hinweis("Symbol"));
+    // Immer nur ein Thema zeigen: zuerst das des gewählten Symbols
+    const gruppe = SYMBOL_GRUPPEN.find(g => symbolThema && symbolThema.k === k && g[0] === symbolThema.name)
+                || SYMBOL_GRUPPEN.find(g => g[1].some(s => s[0] === k.symbol)) || SYMBOL_GRUPPEN[0];
+    const themen = reihe();
+    SYMBOL_GRUPPEN.forEach(g => themen.appendChild(wahl(g[0], "Symbole: " + g[0], g === gruppe,
+        () => { symbolThema = { k: k, name: g[0] }; zeichnen(); })));
     const symbole = reihe();
-    SYMBOLE.forEach(n => {
-        const b = wahl("", n, k.symbol === n, () => { k.symbol = n; speichern(); zeichnen(); });
-        b.appendChild(symbolBild(n, "")); symbole.appendChild(b);
+    gruppe[1].forEach(s => {
+        const b = wahl("", s[1], k.symbol === s[0], () => { k.symbol = s[0]; speichern(); zeichnen(); });
+        b.appendChild(symbolBild(s[0], "")); symbole.appendChild(b);
     });
     symbole.appendChild(wahl("ohne", "Kein Symbol", !k.symbol, () => { k.symbol = ""; speichern(); zeichnen(); }));
 
     e.appendChild(hinweis("Taste (Skript „Taste 1“ bis „Taste 12“)"));
     const tasten = reihe(), alle = alleEintraege(baum);
     for (let n = 1; n <= TASTEN; n++) {
-        const inhaber = alle.find(x => x.taste === n);
-        const b = wahl(String(n), inhaber && inhaber !== k ? "Belegt von „" + inhaber.name + "“" : "Taste " + n, k.taste === n, () => tasteSetzen(k, n));
-        if (inhaber && inhaber !== k) b.classList.add("belegt");
+        const inhaber = alle.find(x => x.taste === n), fremd = fremdTasten[n];
+        const titel = fremd ? "Belegt in Panel " + fremd.panel + " von „" + fremd.name + "“"
+                    : inhaber && inhaber !== k ? "Belegt von „" + inhaber.name + "“" : "Taste " + n;
+        const b = wahl(String(n), titel, k.taste === n, () => tasteSetzen(k, n));
+        if (fremd || (inhaber && inhaber !== k)) b.classList.add("belegt");
         tasten.appendChild(b);
     }
     tasten.appendChild(wahl("keine", "Keine Taste", !k.taste, () => tasteSetzen(k, 0)));
@@ -618,7 +793,7 @@ function knotenZeichnen(k, tiefe, liste, q) {
     if (!gesperrt && !q) {
         if (k.typ !== "ordner") {
             z.appendChild(knopfBauen("✎", "mini" + (bearbeitet === k ? " aktiv" : ""), "Funktion, Symbol und Taste",
-                                     () => { bearbeitet = bearbeitet === k ? null : k; farbWahl = null; zeichnen(); }));
+                                     () => kastenOeffnen(k)));
         }
         const fp = knopfBauen("●", "mini punkt", "Farbe wählen", () => { farbWahl = (farbWahl === k) ? null : k; zeichnen(); });
         if (k.farbe) { fp.style.color = k.farbe; }
@@ -718,8 +893,9 @@ function sperreAnzeigen() {
     const s = document.getElementById("sperre"), w = document.getElementById("werkzeuge");
     if (s) { s.textContent = gesperrt ? "Gesperrt" : "Entsperrt"; s.classList.toggle("aktiv", gesperrt); }
     if (w) w.style.display = gesperrt ? "none" : "flex";
-    const a = document.getElementById("ansichtLeiste");
-    if (a) a.style.display = gesperrt ? "none" : "flex";
+    ["ansichtLeiste", "presetLeiste"].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = gesperrt ? "none" : "flex"; });
+    const v = document.getElementById("vorschlagLeiste");
+    if (v && gesperrt) v.style.display = "none";
     ansichtAnzeigen();
 }
 function sperreUmschalten() {
@@ -744,7 +920,7 @@ function hoeheSetzen() {
     if (h > 40 && h !== hoeheZuletzt) { hoeheZuletzt = h; wand.style.height = h + "px"; inhalt.style.height = h + "px"; }
 }
 function taktSchlag() {
-    hoeheSetzen(); helligkeitUebernehmen();
+    hoeheSetzen(); helligkeitUebernehmen(); aussenPruefen();
     if (Date.now() >= statusHaltBis) statusSchreiben("Knöpfe: " + alleEintraege(baum).length + (gesperrt ? "" : " · entsperrt"), false);
 }
 function taktStarten() { if (!takt) { takt = setInterval(taktSchlag, 1500); taktSchlag(); } }
@@ -754,12 +930,16 @@ let verdrahtet = false;
 function verdrahten() {
     if (verdrahtet) return;
     const ids = ["sperre", "addDatei", "addGruppe", "einlesen", "filter",
-                 "addBefehl", "vorschlag", "artWahl", "spaltenWahl", "groesseWahl"].map(i => document.getElementById(i));
+                 "addBefehl", "vorschlag", "artWahl", "spaltenWahl", "groesseWahl",
+                 "presetSpeichern", "presetLaden", "vorschlagLeiste"].map(i => document.getElementById(i));
     if (ids.some(e => !e)) return;
     verdrahtet = true;
     const an = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
     an(ids[0], sperreUmschalten); an(ids[1], dateienHinzufuegen); an(ids[2], ordnerAnlegen); an(ids[3], ordnerEinlesen);
-    an(ids[5], befehlAnlegen); an(ids[6], vorschlaege);
+    an(ids[5], befehlAnlegen); an(ids[10], presetSpeichern); an(ids[11], presetLaden);
+    an(ids[6], () => { ids[12].style.display = ids[12].style.display === "none" ? "flex" : "none"; });
+    VORSCHLAEGE.map(v => v[0]).concat("Alle").forEach(n => ids[12].appendChild(knopfBauen(n, "vorschlag",
+        n === "Alle" ? "Alle fehlenden Ordner anlegen" : "Ordner „" + n + "“ anlegen", () => vorschlaege(n === "Alle" ? "" : n))));
     an(ids[7], () => ansichtWeiter("art")); an(ids[8], () => ansichtWeiter("spalten")); an(ids[9], () => ansichtWeiter("groesse"));
     ids[4].addEventListener("input", () => { filterText = String(ids[4].value || ""); zeichnen(); });
     window.addEventListener("resize", hoeheSetzen);
@@ -777,7 +957,7 @@ try {
     const { entrypoints } = require("uxp");
     entrypoints.setup({
         panels: {
-            dwbSkripte: {
+            ["dwbSkripte" + (PANEL > 1 ? PANEL : "")]: {
                 show() { start(); },
                 hide() { taktStoppen(); ziehenAbbruch(); },
                 menuItems: [
