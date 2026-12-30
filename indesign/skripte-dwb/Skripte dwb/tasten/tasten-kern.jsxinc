@@ -1,0 +1,83 @@
+﻿// Gemeinsamer Teil der Skripte „Taste 1“ bis „Taste 12“ und des Bedienfelds
+// „Skripte dwb“. ExtendScript (ES3): kein JSON, kein forEach.
+// © 2026 dwbkd · www.dwbkd.de
+
+// Die Belegung steht in derselben Datei, die das Bedienfeld speichert.
+var DWB_LISTE = Folder.userData + "/Adobe/UXP/PluginsStorage/IDSN/" + parseInt(app.version, 10) +
+                "/External/de.dwb.skripte/PluginData/skripte.json";
+
+// Probelauf: nur sagen, was passieren würde.
+function dwbProbe() { return $.global.dwbProbelauf === true; }
+
+// Menübefehl auslösen. Rückgabe "" = gelaufen, sonst eine Meldung.
+function dwbBefehl(id, bereich, orig) {
+    var a = app.menuActions.itemByID(id);
+    if (orig && !(a.isValid && a.area === bereich && a.name === orig)) {
+        // Nummern von Plug-in-Einträgen können sich beim Neustart verschieben, dann zählt der Name.
+        var m = app.menuActions.everyItem(), namen = m.name, bereiche = m.area, nummern = m.id;
+        for (var i = 0; i < namen.length; i++)
+            if (namen[i] === orig && bereiche[i] === bereich) { a = app.menuActions.itemByID(nummern[i]); break; }
+    }
+    if (!a.isValid || (bereich && a.area !== bereich)) return "Diesen Befehl gibt es hier nicht (mehr). Bitte im Bedienfeld neu wählen.";
+    if (dwbProbe()) return "PROBE Befehl " + id + " " + a.name;
+    var fehlt = "„" + a.name + "“ ist gerade nicht verfügbar. Passt die Auswahl?";
+    if (!a.enabled) {
+        if (!app.documents.length) return fehlt;
+        // Hat das Bedienfeld den Tastaturfokus, melden sich Befehle als deaktiviert.
+        // Danach nicht noch einmal fragen: der Stand kann im selben Lauf veraltet sein.
+        try { app.activeWindow.bringToFront(); } catch (e) {}
+    }
+    try { a.invoke(); } catch (e) { return fehlt; }
+    return "";
+}
+
+function dwbListe() {
+    var f = File(DWB_LISTE);
+    f.encoding = "UTF-8";
+    if (!f.exists || !f.open("r")) return null;
+    var t = f.read();
+    f.close();
+    t = t.replace(/^\uFEFF/, "");
+    // Nur reines JSON auswerten (Prüfung wie in json2.js).
+    var rest = t.replace(/\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4})/g, "@")
+                .replace(/"[^"\\\n\r]*"|true|false|null|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g, "]")
+                .replace(/(?:^|:|,)(?:\s*\[)+/g, "");
+    if (!/^[\],:{}\s]*$/.test(rest)) return null;
+    return eval("(" + t.replace(/[\u2028\u2029]/g, " ") + ")");
+}
+
+function dwbSuche(liste, n) {
+    for (var i = 0; i < liste.length; i++) {
+        var k = liste[i];
+        if (k.typ === "ordner") { var r = dwbSuche(k.kinder || [], n); if (r) return r; }
+        else if (k.taste === n) return k;
+    }
+    return null;
+}
+
+function dwbTaste(n) {
+    var m = "", j = dwbListe(), k = (j && j.baum) ? dwbSuche(j.baum, n) : null;
+    if (!j || !j.baum) m = "Die Belegung wurde nicht gefunden oder ist nicht lesbar. Öffne einmal das Bedienfeld „Skripte dwb“.\n\n" + DWB_LISTE;
+    else if (!k) m = "Taste " + n + " ist noch nicht belegt.\n\nIm Bedienfeld „Skripte dwb“ entsperren, beim Knopf auf ✎ und Taste " + n + " wählen.";
+    else if (k.typ === "befehl") m = dwbBefehl(k.befehl, k.bereich, k.orig);
+    else {
+        var f = File(k.pfad);
+        if (!f.exists) m = "Datei nicht gefunden:\n" + k.pfad;
+        else if (dwbProbe()) m = "PROBE Skript " + k.pfad;
+        else app.doScript(f);
+    }
+    if (m && !dwbProbe()) alert(m, "Taste " + n);
+    return m;
+}
+
+// Für den Knopf „Vorschläge“: die Anpassen-Befehle samt Namen in der Programmsprache.
+function dwbVorschlaege() {
+    var ids = [11291, 11347, 11293, 11294], z = [];
+    for (var i = 0; i < ids.length; i++) {
+        var a = app.menuActions.itemByID(ids[i]);
+        if (a.isValid) z.push(ids[i] + "\t" + a.area + "\t" + a.name);
+    }
+    var f = File(app.scriptPreferences.scriptsFolder.fsName + "/Tasten dwb/Hoehe-automatisch.jsx");
+    if (f.exists) z.push("skript\t" + f.fsName);
+    return z.join("\n");
+}

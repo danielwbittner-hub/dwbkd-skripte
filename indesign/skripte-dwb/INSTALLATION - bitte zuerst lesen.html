@@ -1,11 +1,16 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Installation · Skripte dwb</title>
 <style>body{font:16px/1.5 -apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#222}code{background:#eee;padding:1px 5px;border-radius:3px}h1{font-size:26px}</style></head><body>
 <h1>Skripte dwb</h1>
-<p>Bedienfeld für Adobe InDesign: eigene Skripte hinterlegen, in Gruppen ordnen und per Klick starten.</p>
+<p>Bedienfeld für Adobe InDesign: eigene Skripte und InDesign-Befehle als Knöpfe mit Symbol und Farbe, in Gruppen geordnet, bis zu zwölf davon auf Tasten.</p>
 <h2>macOS</h2>
 <ol><li>InDesign beenden.</li><li><code>installieren.command</code> doppelklicken (beim ersten Mal: Rechtsklick › Öffnen).</li><li>InDesign starten: Menü <b>Plug-ins › Skripte dwb</b>; das Bedienfeld lässt sich andocken.</li></ol>
 <h2>Benutzung</h2>
 <p>Das Bedienfeld startet <b>gesperrt</b>: Klick startet ein Skript, Ordner klappen auf und zu, sonst nichts – nichts lässt sich versehentlich verschieben oder löschen. Ein Klick auf <b>Gesperrt</b> oben rechts entsperrt es.</p>
 <p>Entsperrt: <b>+ Skript</b> fügt Dateien hinzu, <b>+ Ordner</b> legt einen leeren Ordner an, <b>Einlesen</b> übernimmt einen Ordner von der Festplatte samt Unterordnern. Namen sind direkt änderbar. Der <b>Punkt ●</b> öffnet zehn Farben: Skript- und Ordner-Schaltflächen lassen sich so einzeln einfärben (die Schrift passt sich an). Per <b>Ziehen am Griff (⋮⋮)</b> sortierst du um: obere/untere Kante einer Zeile = davor/dahinter, Mitte eines Ordners = hinein; Ordner lassen sich in Ordner ziehen. Esc bricht ab. ↑ ↓ verschieben in kleinen Schritten, ✕ entfernt nur den Listeneintrag (die Datei bleibt).</p>
-<p>Von Hand statt per Installer: Ordner „Skripte dwb“ nach <code>~/Library/Application Support/Adobe/UXP/Plugins/External/de.dwb.skripte_1.2.0</code> kopieren und in <code>…/UXP/PluginsInfo/v1/ID.json</code> eintragen (wie bei den anderen dwb-Bedienfeldern).</p>
+<h2>Befehle, Symbole, Ansicht</h2>
+<p>Entsperrt: <b>+ Befehl</b> sucht unter allen InDesign-Menübefehlen (z. B. „Rahmen Inhalt“). <b>Vorschläge</b> legt den Ordner „Rahmen“ an: die vier Anpassen-Befehle und „Höhe wächst mit“. Das <b>✎</b> an einem Eintrag wählt Symbol, Taste und Kürzel. Darunter stellst du die Ansicht ein: <b>Kacheln, Nur Symbole oder Liste</b>, 1 bis 6 Spalten, drei Größen. Sie gilt im gesperrten Zustand.</p>
+<h2>Tasten</h2>
+<ol><li>In InDesign: <b>Bearbeiten › Tastaturbefehle</b>, Produktbereich <b>Skripte</b>. Die Einträge „Tasten dwb: Taste 1“ bis „Taste 12“ mit beliebigen Tasten belegen (beim ersten Mal legt InDesign dafür einen eigenen Befehlssatz an). Das machst du nur einmal.</li><li>Im Bedienfeld beim Knopf auf <b>✎</b> klicken und unter „Taste“ eine Nummer wählen. Ab dann löst die Taste diesen Knopf aus, auch bei geschlossenem Bedienfeld.</li></ol>
+<p>Das Feld „Kürzel“ ist nur die Beschriftung auf dem Knopf.</p>
+<p>Von Hand statt per Installer: Ordner „Skripte dwb“ nach <code>~/Library/Application Support/Adobe/UXP/Plugins/External/de.dwb.skripte_1.3.0</code> kopieren und in <code>…/UXP/PluginsInfo/v1/ID.json</code> eintragen (wie bei den anderen dwb-Bedienfeldern). Für die Tasten zusätzlich den Inhalt von „Skripte dwb/tasten“ in einen Ordner „Tasten dwb“ im Skriptbedienfeld kopieren (Rechtsklick auf „Benutzer“ › Im Finder anzeigen).</p>
 <p>Windows folgt.</p></body></html>

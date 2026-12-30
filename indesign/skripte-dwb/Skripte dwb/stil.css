@@ -52,6 +52,45 @@ input[type="text"]:focus { outline: none; border-color: var(--betont); }
 .status { margin-top: 8px; height: 13px; font-size: 10px; color: var(--schrift-leise); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .status.fehler { color: var(--fehler); }
 
+/* Symbole: helle Fassung im dunklen InDesign, dunkle im hellen */
+.bild { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; }
+.bild img { width: 20px; height: 20px; }
+.bild img.dunkel, html.hell .bild img.weiss { display: none; }
+html.hell .bild img.dunkel { display: block; }
+
+/* Gesperrte Liste: Symbol, Name, Kürzel nebeneinander */
+.knopf.skript { display: flex; align-items: center; }
+.knopf.skript .bild { margin-right: 6px; }
+.knopf.skript .bild img { width: 16px; height: 16px; }
+.knopf.skript .name { flex: 1 1 auto; overflow: hidden; white-space: nowrap; }
+.kurz { flex: 0 0 auto; margin-left: 6px; font-size: 9px; font-weight: normal; opacity: 0.8; }
+
+/* Kacheln. Breite je Spalte setzt das Skript in Prozent (UXP kennt kein CSS-Grid). */
+.gitter { display: flex; flex-wrap: wrap; margin-top: 3px; }
+.zelle { display: flex; flex-grow: 0; flex-shrink: 0; box-sizing: border-box; padding: 2px; }
+.knopf.kachel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                width: 100%; min-width: 0; height: auto; min-height: 54px; padding: 4px 2px; line-height: 12px; white-space: normal; font-weight: bold; }
+.knopf.kachel.klein { min-height: 38px; font-size: 10px; }
+.knopf.kachel.gross { min-height: 74px; }
+/* Keine feste Höhe für den Namen: UXP bricht früher um als Chrome, sonst fehlen Wörter. */
+.knopf.kachel .name { width: 100%; text-align: center; word-break: break-word; }
+.knopf.kachel.klein .bild img { width: 16px; height: 16px; }
+.knopf.kachel.gross .bild img { width: 28px; height: 28px; }
+.knopf.kachel .kurz { position: absolute; top: 0; right: 3px; margin: 0; }
+
+/* Einstellkasten unter einem Eintrag */
+.kasten { margin-top: 3px; padding: 6px; border: 1px solid var(--rand); border-radius: 4px; background-color: var(--flaeche); }
+.kasten .eingabe { width: 100%; }
+.hinweis { margin: 4px 0 3px; font-size: 10px; line-height: 13px; color: var(--schrift-leise); word-break: break-all; }
+.wahlreihe { display: flex; flex-wrap: wrap; }
+.knopf.wahl { flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+              min-width: 24px; height: 26px; padding: 0 4px; margin: 0 3px 3px 0; }
+.knopf.wahl .bild img { width: 18px; height: 18px; }
+.knopf.wahl.aktiv { border: 2px solid var(--betont); }
+.knopf.belegt { opacity: 0.55; }
+.knopf.treffer { display: block; width: 100%; height: auto; min-height: 24px; margin-top: 2px; padding: 3px 6px;
+                 text-align: left; line-height: 13px; white-space: normal; }
+
 html      { --flaeche: #3a3a3a; --feld: #2b2b2b;
             --knopf: #545454; --knopf-hell: #646464; --knopf-aktiv: #454545;
             --rand: #7d7d7d; --schrift: #ffffff; --schrift-leise: #d2d2d2;
