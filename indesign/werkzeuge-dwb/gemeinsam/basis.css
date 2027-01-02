@@ -1,0 +1,69 @@
+/* Gemeinsamer Stil der dwb-Werkzeuge. Knöpfe sind DIVs (Baulehre 30), Breiten misst UXP nicht (23/26). */
+html      { --flaeche: #3a3a3a; --feld: #2b2b2b; --knopf: #545454; --knopf-hell: #646464; --knopf-aktiv: #454545;
+            --rand: #7d7d7d; --schrift: #ffffff; --leise: #d2d2d2; --betont: #2680eb; --trenner: #555555;
+            --fehler: #ff8080; --warnung: #ffc46b; --erfolg: #7fd07f; }
+html.hell { --flaeche: #f2f2f2; --feld: #ffffff; --knopf: #e0e0e0; --knopf-hell: #ececec; --knopf-aktiv: #cccccc;
+            --rand: #9a9a9a; --schrift: #1a1a1a; --leise: #4a4a4a; --betont: #2680eb; --trenner: #cfcfcf;
+            --fehler: #c9252d; --warnung: #a95f00; --erfolg: #1e7d1e; }
+
+html, body { height: 100%; }
+body { margin: 0; padding: 0; font-size: 11px; color: var(--schrift); overflow: hidden; -webkit-user-select: none; user-select: none; }
+
+.wand { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.wandInhalt { height: 100%; box-sizing: border-box; padding: 6px; overflow-y: auto; }
+.rollhinweis { display: none; position: absolute; left: 0; right: 0; height: 13px; line-height: 13px; text-align: center; font-size: 9px;
+               color: var(--schrift); background-color: var(--knopf); border: 1px solid var(--rand); cursor: pointer; }
+.rollhinweis.oben { top: 0; }
+.rollhinweis.unten { bottom: 0; }
+.rollhinweis.sichtbar { display: block; }
+
+.leiste { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+.knopf { display: block; box-sizing: border-box; flex: 0 0 auto; height: 24px; line-height: 22px; padding: 0 9px; margin: 0 4px 4px 0;
+         font-size: 11px; text-align: center; white-space: nowrap; cursor: pointer;
+         color: var(--schrift); background-color: var(--knopf); border: 1px solid var(--rand); border-radius: 4px; }
+.knopf:hover { background-color: var(--knopf-hell); }
+.knopf:active { background-color: var(--knopf-aktiv); }
+.knopf:focus { outline: none; }
+.knopf.stark { background-color: var(--betont); border-color: var(--betont); color: #ffffff; }
+.knopf[disabled] { opacity: 0.5; }
+body.arbeitet .knopf { opacity: 0.5; }
+
+.reiter { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--trenner); margin-bottom: 6px; }
+.knopf.reiterKnopf { background-color: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--leise); }
+.knopf.reiterKnopf.aktiv { color: var(--schrift); border-bottom-color: var(--betont); }
+.blatt { display: none; }
+.blatt.sichtbar { display: block; }
+
+.feld { display: flex; align-items: center; margin-bottom: 4px; }
+.feld .name { flex: 0 0 78px; color: var(--leise); }
+.feld .wert { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.feld .knopf { margin: 0 0 0 4px; }
+input[type="text"], select { height: 22px; font-size: 11px; color: var(--schrift); background-color: var(--feld); border: 1px solid var(--rand); border-radius: 3px; }
+input[type="text"] { padding: 0 4px; flex: 1 1 60px; min-width: 40px; }
+input[type="text"].kurz { flex: 0 0 44px; width: 44px; text-align: center; margin-right: 4px; }
+textarea { width: 100%; box-sizing: border-box; font-size: 11px; color: var(--schrift); background-color: var(--feld); border: 1px solid var(--rand); }
+select { flex: 1 1 auto; min-width: 0; }
+.haken { display: flex; align-items: center; margin-bottom: 3px; }
+.haken label { margin-left: 4px; }
+
+.kopfzeile { margin: 8px 0 4px; color: var(--leise); font-weight: bold; }
+.hinweis { margin-bottom: 6px; color: var(--leise); font-size: 10px; line-height: 13px; }
+
+.liste { margin-top: 4px; }
+.leerText { border: 1px dashed var(--trenner); border-radius: 3px; padding: 6px; color: var(--leise); font-size: 10px; line-height: 13px; }
+.zeile { display: flex; align-items: flex-start; padding: 3px 4px; margin-bottom: 2px; border: 1px solid var(--trenner); border-radius: 3px; font-size: 10px; line-height: 13px; }
+.zeile.klickbar { cursor: pointer; }
+.zeile.klickbar:hover { background-color: var(--knopf-hell); }
+.zeile .punkt { flex: 0 0 auto; margin-right: 5px; font-size: 8px; color: var(--leise); }
+.zeile.ernst .punkt { color: var(--fehler); }
+.zeile.warn .punkt { color: var(--warnung); }
+.zeile.gut .punkt { color: var(--erfolg); }
+.zeile .mitte { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.zeile .titel { overflow: hidden; text-overflow: ellipsis; }
+.zeile .detail { color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
+.zeile .rechts { flex: 0 0 auto; margin-left: 5px; color: var(--leise); }
+
+.status { margin-top: 6px; font-size: 10px; line-height: 13px; color: var(--leise); }
+.status.fehler { color: var(--fehler); }
+.status.erfolg { color: var(--erfolg); }
+.status.warn { color: var(--warnung); }

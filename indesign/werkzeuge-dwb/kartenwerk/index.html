@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="basis.css">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <div class="wand">
+    <div class="wandInhalt" id="wandInhalt">
+      <div class="reiter">
+        <div role="button" tabindex="0" class="knopf reiterKnopf aktiv" data-reiter="liste">1 · Liste</div>
+        <div role="button" tabindex="0" class="knopf reiterKnopf" data-reiter="karten">2 · Karten</div>
+      </div>
+
+      <div class="blatt sichtbar" id="blatt-liste">
+        <div class="feld"><span class="name">Bestellliste</span><span class="wert" id="listeName">noch keine gewählt</span></div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf stark" id="listeWaehlen" title="CSV oder XLSX">Liste wählen…</div>
+        </div>
+        <div class="feld" id="blattZeile"><span class="name">Blatt</span><select id="blattWahl"></select></div>
+        <div class="hinweis" id="listeInfo">Spalten werden an ihren Überschriften erkannt (Vorname, Name, Funktion, Telefon …).</div>
+        <div class="liste" id="zuordnung"></div>
+
+        <div class="kopfzeile">Vorlage einrichten</div>
+        <div class="hinweis">Cursor in den Text setzen und den Platzhalter einfügen. Der Rahmen für den QR-Code heißt „QR“.</div>
+        <div class="feld"><select id="platzWahl"></select><div role="button" tabindex="0" class="knopf" id="einfuegen">Einfügen</div></div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf" id="qrMarke" title="Den ausgewählten Grafikrahmen als QR-Rahmen kennzeichnen">Auswahl = QR-Rahmen</div>
+        </div>
+      </div>
+
+      <div class="blatt" id="blatt-karten">
+        <div class="feld"><span class="name">Ausgabe</span><span class="wert" id="ordnerName">kein Ordner gewählt</span><div role="button" tabindex="0" class="knopf" id="ordnerWaehlen">Wählen…</div></div>
+        <div class="kopfzeile">Nutzenbogen</div>
+        <div class="feld"><span class="name">Bogen</span><select id="vorgabe"></select></div>
+        <div id="freiFelder">
+          <div class="feld"><span class="name">Format mm</span><input type="text" class="kurz" id="bogenB" title="Bogenbreite">×&#160;<input type="text" class="kurz" id="bogenH" title="Bogenhöhe"></div>
+          <div class="feld"><span class="name">Nutzen</span><input type="text" class="kurz" id="spalten" title="Spalten">×&#160;<input type="text" class="kurz" id="zeilen" title="Zeilen"></div>
+        </div>
+        <div class="feld"><span class="name">Abstand mm</span><input type="text" class="kurz" id="abstand"></div>
+        <div class="feld"><span class="name">Anschnitt mm</span><input type="text" class="kurz" id="anschnitt" title="Leer = wie in der Vorlage"></div>
+        <div class="feld"><span class="name">Verteilung</span><select id="modus"></select></div>
+        <div class="feld" id="kopienZeile"><span class="name">Je Person</span><input type="text" class="kurz" id="kopien" title="So viele Nutzen bekommt jede Person"></div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf stark" id="erzeugen">Karten erzeugen</div>
+          <div role="button" tabindex="0" class="knopf" id="nurNutzen" title="Aus dem vorn liegenden Sammeldokument, z. B. nach Korrekturen">Nur Nutzenbogen</div>
+        </div>
+        <div class="liste" id="ergebnis"></div>
+      </div>
+
+      <div class="status" id="status">bereit</div>
+    </div>
+    <div class="rollhinweis oben">&#9650; mehr</div>
+    <div class="rollhinweis unten">&#9660; mehr</div>
+  </div>
+  <script src="basis.js"></script>
+  <script src="logik.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

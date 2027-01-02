@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="basis.css">
+</head>
+<body>
+  <div class="wand">
+    <div class="wandInhalt" id="wandInhalt">
+      <div class="feld" title="Abstand der Augen von der Oberkante des Rahmens">
+        <span class="name">Augenhöhe</span><input type="text" class="kurz" id="hoehe"><span class="wert">% von oben</span>
+      </div>
+      <div class="feld">
+        <span class="name">Kopfgröße</span>
+        <select id="kopfArt"><option>angleichen (Median)</option><option>feste Größe</option><option>unverändert</option></select>
+      </div>
+      <div class="feld" id="kopfZeile" title="Höhe des Gesichts (etwa Stirn bis Kinn) in % der Rahmenhöhe">
+        <span class="name">Gesicht</span><input type="text" class="kurz" id="kopf"><span class="wert">% vom Rahmen</span>
+      </div>
+      <div class="feld" title="„Wie im ersten“: eine gemeinsame Höhe auf der Seite, vorgegeben vom obersten linken Rahmen">
+        <span class="name">Augenlinie</span>
+        <select id="linie"><option>je Rahmen</option><option>wie im ersten Rahmen</option></select>
+      </div>
+      <div class="haken" title="Gedrehte Köpfe bekommen auf der Blickseite mehr Platz"><input type="checkbox" id="blick"><label for="blick">Blickraum geben</label></div>
+      <div class="haken" title="Nur für Bilder mit echter Transparenz oder Freistellungspfad"><input type="checkbox" id="luecken"><label for="luecken">Freisteller: Lücken erlaubt</label></div>
+      <div class="leiste">
+        <div role="button" tabindex="0" class="knopf stark" id="ausrichten" title="Markierte Bildrahmen ausrichten">Augen ausrichten</div>
+      </div>
+      <div class="liste" id="liste"></div>
+      <div class="status" id="status">bereit</div>
+    </div>
+    <div class="rollhinweis oben">&#9650; mehr</div>
+    <div class="rollhinweis unten">&#9660; mehr</div>
+  </div>
+  <script src="basis.js"></script>
+  <script src="logik.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

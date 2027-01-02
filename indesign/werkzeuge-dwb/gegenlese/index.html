@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="basis.css">
+</head>
+<body>
+  <div class="wand">
+    <div class="wandInhalt" id="wandInhalt">
+      <div class="feld"><span class="name">Alter Stand</span><span class="wert" id="altName">noch keiner gewählt</span></div>
+      <div class="leiste">
+        <div role="button" tabindex="0" class="knopf" id="waehlen" title="Eine ältere Fassung dieses Dokuments wählen">Datei wählen…</div>
+        <div role="button" tabindex="0" class="knopf" id="letzte" title="Neueste Datei im Ordner „Versionen“ neben dem Dokument">Letzte Version</div>
+      </div>
+      <div class="leiste">
+        <div role="button" tabindex="0" class="knopf stark" id="vergleichen">Vergleichen</div>
+        <div role="button" tabindex="0" class="knopf" id="protokoll" title="Änderungsliste als PDF sichern">Protokoll als PDF</div>
+      </div>
+      <div class="liste" id="liste"></div>
+
+      <div class="kopfzeile">Siegel</div>
+      <div class="hinweis">Versiegelte Objekte (Anzeigen, Logos) merken sich ihr Maß.</div>
+      <div class="leiste">
+        <div role="button" tabindex="0" class="knopf" id="versiegeln">Auswahl versiegeln</div>
+        <div role="button" tabindex="0" class="knopf" id="loesen">Lösen</div>
+        <div role="button" tabindex="0" class="knopf" id="siegelPruefen">Siegel prüfen</div>
+      </div>
+      <div class="status" id="status">bereit</div>
+    </div>
+    <div class="rollhinweis oben">&#9650; mehr</div>
+    <div class="rollhinweis unten">&#9660; mehr</div>
+  </div>
+  <script src="basis.js"></script>
+  <script src="logik.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+// Augenlinie dwb: ExtendScript-Teil (braucht basis.jsxinc). Liest Bildrahmen, ruft den Augenhelfer, schiebt Inhalte.
+// Alle Lagen in Druckbogen-Koordinaten: geometricBounds hängt am Linealnullpunkt, der bei „Seite“ für
+// Rahmen und (über den Bund ragendes) Bild verschieden sein kann.
+
+// Achsenparalleler Kasten [links, oben, rechts, unten] in Punkt.
+function augenKasten(o) {
+    var anker = [AnchorPoint.TOP_LEFT_ANCHOR, AnchorPoint.BOTTOM_RIGHT_ANCHOR], q = [], i;
+    for (i = 0; i < 2; i++)
+        q.push(o.resolve([anker[i], BoundingBoxLimits.GEOMETRIC_PATH_BOUNDS, CoordinateSpaces.SPREAD_COORDINATES],
+                         CoordinateSpaces.SPREAD_COORDINATES)[0]);
+    return [q[0][0], q[0][1], q[1][0], q[1][1]];
+}
+
+// Auswahl → Rahmen mit genau einem Inhalt. Gruppen werden durchsucht, direkt gewählte Bilder zählen als Rahmen.
+function augenSammeln(objekt, liste, gesehen) {
+    var o, art, i;
+    try { o = objekt.getElements()[0]; art = o.constructor.name; } catch (e) { return; }
+    if (dwbHat(["Image", "PDF", "EPS", "ImportedPage", "PICT", "WMF", "Graphic"], art)) {
+        o = o.parent.getElements()[0];
+        art = o.constructor.name;
+    }
+    if (art === "Group") {
+        for (i = 0; i < o.pageItems.length; i++) augenSammeln(o.pageItems[i], liste, gesehen);
+        return;
+    }
+    if (!dwbHat(["Rectangle", "Oval", "Polygon"], art) || o.graphics.length !== 1 || gesehen[o.id]) return;
+    gesehen[o.id] = true;
+    liste.push(o);
+}
+
+// Rahmen selbst, seine Gruppe oder eine Ebene gesperrt?
+function augenGesperrt(o) {
+    var x = o;
+    for (var n = 0; n < 20 && x; n++) {
+        var art = x.constructor.name;
+        if (art === "Spread" || art === "MasterSpread" || art === "Document") break;
+        try { if (x.locked === true) return true; } catch (e) {}
+        try { if (x.itemLayer.locked) return true; } catch (e2) {}
+        try { x = x.parent.getElements ? x.parent.getElements()[0] : x.parent; } catch (e3) { break; }
+    }
+    return false;
+}
+
+function augenRahmen(o) {
+    var g = o.graphics[0].getElements()[0], seite = o.parentPage;
+    var e = { id: o.id, seite: dwbSeite(o), seitenNr: seite ? seite.documentOffset : 100000,
+              name: "Bild", grund: "", datei: "", rahmen: augenKasten(o), mitte: null, doppel: false };
+    var link = null;
+    try { link = g.itemLink; if (link) e.name = String(link.name); } catch (e0) {}
+
+    if (augenGesperrt(o)) e.grund = "gesperrt (Objekt, Gruppe oder Ebene)";
+    else if (g.constructor.name !== "Image") e.grund = "keine Pixeldatei (PDF, EPS, InDesign-Seite)";
+    else if (!link) e.grund = "ohne Verknüpfung (eingefügt): Bild als Datei platzieren";
+    else if (link.status === LinkStatus.LINK_MISSING) e.grund = "Verknüpfung fehlt";
+    else if (link.status === LinkStatus.LINK_OUT_OF_DATE) e.grund = "Verknüpfung veraltet: bitte aktualisieren";
+    else if (link.status === LinkStatus.LINK_EMBEDDED) e.grund = "Bild eingebettet: Einbettung im Verknüpfungen-Bedienfeld lösen";
+    else {
+        var datei = new File(link.filePath);
+        if (!datei.exists) e.grund = "Datei nicht gefunden";
+        else e.datei = datei.fsName;
+    }
+    if (e.grund) return e;
+
+    e.bild = augenKasten(g);
+    e.rot = g.absoluteRotationAngle;
+    e.rahmenRot = o.absoluteRotationAngle;
+    e.gespiegelt = g.absoluteFlip !== Flip.NONE || o.absoluteFlip !== Flip.NONE;
+    e.geschert = Math.abs(g.absoluteShearAngle) > 0.01 || Math.abs(o.absoluteShearAngle) > 0.01;
+    e.sx = g.absoluteHorizontalScale;
+    e.sy = g.absoluteVerticalScale;
+    var ppi = g.effectivePpi;
+    e.ppi = Math.min(ppi[0], ppi[1]);
+    e.freigestellt = false;
+    try { e.freigestellt = g.clippingPath.clippingType !== ClippingPathType.NONE; } catch (e1) {}
+
+    // Mitte des Druckbogens, für „schaut hinaus“.
+    if (seite) {
+        var seiten = seite.parent.pages, l = null, r = null;
+        for (var i = 0; i < seiten.length; i++) {
+            var k = augenKasten(seiten[i]);
+            if (l === null || k[0] < l) l = k[0];
+            if (r === null || k[2] > r) r = k[2];
+        }
+        e.mitte = (l + r) / 2;
+        e.doppel = seiten.length > 1;
+    }
+    return e;
+}
+
+function augenHelfer(helfer, pfade) {
+    var auftrag = Folder.temp.fsName + "/dwb-augen-" + new Date().getTime() + ".txt";
+    dwbSchreiben(auftrag, pfade.join("\n"));
+    try { return dwbShell(dwbQuote(helfer) + " " + dwbQuote(auftrag)); }
+    catch (e) { throw new Error("Der Augenhelfer läuft nicht. Bitte die Bedienfelder neu installieren. (" + e.message + ")"); }
+    finally { new File(auftrag).remove(); }
+}
+
+// { helfer } → { rahmen: [...], gesichter: "JSON des Helfers, je Rahmen mit datei ein Eintrag" }
+function augenLesen(arg) {
+    dwbDok();
+    var rahmen = [], gesehen = {}, liste = [], pfade = [], i;
+    for (i = 0; i < app.selection.length; i++) augenSammeln(app.selection[i], liste, gesehen);
+    if (!liste.length) throw new Error("Bitte Bildrahmen markieren.");
+    for (i = 0; i < liste.length; i++) {
+        var e = augenRahmen(liste[i]);
+        if (e.datei) pfade.push(e.datei);
+        rahmen.push(e);
+    }
+    return { rahmen: rahmen, gesichter: pfade.length ? augenHelfer(arg.helfer, pfade) : "[]" };
+}
+
+// { saetze: [{ id, bild: [links, oben, rechts, unten] }] } → nur die Inhalte; ein Rückgängig-Schritt.
+function augenSetzen(arg) {
+    var doc = dwbDok();
+    return dwbEinSchritt("Augenlinie", function () {
+        var aus = { geaendert: 0, fehler: [] };
+        for (var i = 0; i < arg.saetze.length; i++) {
+            var s = arg.saetze[i];
+            try {
+                var o = dwbObjekt(doc, s.id);
+                if (!o) throw new Error("Rahmen nicht mehr vorhanden");
+                var g = o.graphics[0], ist = augenKasten(g), d = [], j, weit = 0;
+                for (j = 0; j < 4; j++) { d.push(s.bild[j] - ist[j]); weit = Math.max(weit, Math.abs(d[j])); }
+                if (weit < 0.05) continue;   // sitzt schon
+                var b = g.geometricBounds;   // oben, links, unten, rechts
+                g.geometricBounds = [b[0] + d[1], b[1] + d[0], b[2] + d[3], b[3] + d[2]];
+                var nach = augenKasten(g);
+                for (j = 0; j < 4; j++)
+                    if (Math.abs(nach[j] - s.bild[j]) > 0.5) { g.geometricBounds = b; throw new Error("InDesign hat das Bild anders gesetzt als berechnet"); }
+                aus.geaendert++;
+            } catch (e) { aus.fehler.push({ id: s.id, grund: String(e.message) }); }
+        }
+        return aus;
+    });
+}

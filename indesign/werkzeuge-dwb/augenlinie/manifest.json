@@ -1,0 +1,24 @@
+{
+  "id": "de.dwb.augenlinie",
+  "name": "Augenlinie dwb",
+  "version": "1.0.0",
+  "main": "index.html",
+  "manifestVersion": 5,
+  "host": {
+    "app": "ID",
+    "minVersion": "18.5.0",
+    "data": { "loadEvent": "startup" }
+  },
+  "requiredPermissions": { "localFileSystem": "fullAccess" },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "dwbAugenlinie",
+      "label": { "default": "Augenlinie dwb" },
+      "minimumSize": { "width": 250, "height": 120 },
+      "maximumSize": { "width": 1600, "height": 2400 },
+      "preferredDockedSize": { "width": 260, "height": 420 },
+      "preferredFloatingSize": { "width": 280, "height": 460 }
+    }
+  ]
+}

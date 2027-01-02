@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="basis.css">
+</head>
+<body>
+  <div class="wand">
+    <div class="wandInhalt" id="wandInhalt">
+      <div class="reiter">
+        <div role="button" tabindex="0" class="knopf reiterKnopf aktiv" data-reiter="anzeigen">Anzeigen</div>
+        <div role="button" tabindex="0" class="knopf reiterKnopf" data-reiter="verteilen">Verteilen</div>
+        <div role="button" tabindex="0" class="knopf reiterKnopf" data-reiter="pruefen">Prüfen</div>
+      </div>
+
+      <div class="blatt sichtbar" id="blatt-anzeigen">
+        <div class="hinweis">Anzeigen werden nur verschoben, nie skaliert. Auswählen (auch auf der Montagefläche) und merken.</div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf stark" id="merken" title="Die ausgewählten Rahmen oder Gruppen sind Anzeigen">Auswahl merken</div>
+          <div role="button" tabindex="0" class="knopf" id="loesen" title="Die Auswahl ist keine Anzeige mehr">Lösen</div>
+          <div role="button" tabindex="0" class="knopf" id="alle" title="Liste aller gemerkten Anzeigen">Alle zeigen</div>
+        </div>
+        <div class="liste" id="liste"></div>
+
+        <div class="kopfzeile">Anzeige einstellen</div>
+        <div class="hinweis" id="wer">keine Anzeige gewählt</div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf" id="ausAuswahl" title="Die in InDesign gewählte Anzeige in die Felder holen">Aus Auswahl laden</div>
+        </div>
+        <div class="feld"><span class="name">Name</span><input type="text" id="name"></div>
+        <div class="feld"><span class="name">Kennwort</span><input type="text" id="kennwort" placeholder="z. B. Bäckerei"></div>
+        <div class="feld"><span class="name">Nicht neben</span><input type="text" id="verbot" placeholder="Kennwörter, mit Komma"></div>
+        <div class="feld"><span class="name">Wunschlage</span>
+          <select id="lage"><option>egal</option><option>unten</option><option>außen</option></select></div>
+        <div class="haken"><input type="checkbox" id="fest"><label for="fest">Festplatz (bleibt liegen)</label></div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf" id="uebernehmen">Übernehmen</div>
+        </div>
+      </div>
+
+      <div class="blatt" id="blatt-verteilen">
+        <div class="feld"><span class="name">Seiten</span><input type="text" id="bereich" placeholder="alle, z. B. 3-18"></div>
+        <div class="feld"><span class="name">Anteil je Seite</span><input type="text" class="kurz" id="anteil"><span class="wert">% höchstens</span></div>
+        <div class="feld"><span class="name">Abstand</span><input type="text" class="kurz" id="abstand"><span class="wert">mm (leer = Steg)</span></div>
+        <div class="feld"><span class="name">Form</span>
+          <select id="form"><option>automatisch</option><option>Fußband</option><option>Winkel</option></select></div>
+        <div class="feld"><span class="name">Variante</span><input type="text" class="kurz" id="start" title="Startwert: dieselbe Zahl ergibt dasselbe Bild"></div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf stark" id="verteilen">Verteilen</div>
+          <div role="button" tabindex="0" class="knopf" id="zurueck" title="Vorige Variante">&#9664;</div>
+          <div role="button" tabindex="0" class="knopf" id="mischen" title="Nächste Variante">Neu mischen &#9654;</div>
+        </div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf" id="pinnen" title="Ausgewählte Anzeigen bleiben beim Mischen liegen">Auswahl festpinnen</div>
+          <div role="button" tabindex="0" class="knopf" id="entpinnen">Pin lösen</div>
+        </div>
+        <div class="liste" id="ergebnis"></div>
+      </div>
+
+      <div class="blatt" id="blatt-pruefen">
+        <div class="hinweis">Prüft die Seiten aus „Verteilen“. Texte werden nicht angefasst.</div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf stark" id="ueberlappung">Überlappungen</div>
+          <div role="button" tabindex="0" class="knopf" id="belegliste" title="Anzeige und Seite als CSV">Belegliste sichern…</div>
+        </div>
+        <div class="liste" id="funde"></div>
+      </div>
+
+      <div class="status" id="status">bereit</div>
+    </div>
+    <div class="rollhinweis oben">&#9650; mehr</div>
+    <div class="rollhinweis unten">&#9660; mehr</div>
+  </div>
+  <script src="basis.js"></script>
+  <script src="logik.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

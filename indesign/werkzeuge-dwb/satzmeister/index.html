@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="basis.css">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <div class="wand">
+    <div class="wandInhalt" id="wandInhalt">
+      <div class="reiter">
+        <div role="button" tabindex="0" class="knopf reiterKnopf aktiv" data-reiter="bild">Satzbild</div>
+        <div role="button" tabindex="0" class="knopf reiterKnopf" data-reiter="sinn">Sinnzeile</div>
+      </div>
+
+      <div class="status" id="status">bereit</div>
+
+      <div class="blatt sichtbar" id="blatt-bild">
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf stark" id="pruefeAlles">Dokument prüfen</div>
+          <div role="button" tabindex="0" class="knopf" id="pruefeAuswahl" title="Nur die gewählten Textrahmen oder den markierten Text">Auswahl prüfen</div>
+        </div>
+        <div class="liste" id="liste"></div>
+
+        <div class="kopfzeile">Schwellen</div>
+        <div class="feld schwelle"><span class="name">Trenntreppe ab Trennungen</span><input type="text" class="kurz" id="treppe"></div>
+        <div class="feld schwelle"><span class="name">Ausgangszeile unter % Spalte</span><input type="text" class="kurz" id="ausgang"></div>
+        <div class="feld schwelle"><span class="name">Lockere Zeile ab Wortabstand % Schrift</span><input type="text" class="kurz" id="locker"></div>
+        <div class="feld schwelle"><span class="name">Gasse ab Zeilen</span><input type="text" class="kurz" id="gasse"></div>
+
+        <div class="kopfzeile">Sinnentstellende Trennungen</div>
+        <div class="hinweis">Gefunden wird nur, was auf der Liste steht. Eigene: eine je Zeile, der Strich markiert die falsche Trennstelle, z. B. Drucker-zeugnis.</div>
+        <textarea id="eigene" rows="4"></textarea>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf" id="listeZeigen">Mitgelieferte Liste</div>
+        </div>
+        <div class="hinweis" id="mitgeliefert"></div>
+      </div>
+      <div class="blatt" id="blatt-sinn">
+        <div class="hinweis">Überschrift wählen (Rahmen oder Text), dann Varianten zeigen. Ein Klick setzt die Zeilenumbrüche.</div>
+        <div class="leiste">
+          <div role="button" tabindex="0" class="knopf stark" id="vorschlagen">Varianten zeigen</div>
+          <div role="button" tabindex="0" class="knopf" id="zuruecksetzen" title="Alle harten Umbrüche des gewählten Absatzes entfernen">Zurücksetzen</div>
+        </div>
+        <div id="varianten"></div>
+      </div>
+    </div>
+    <div class="rollhinweis oben">&#9650; mehr</div>
+    <div class="rollhinweis unten">&#9660; mehr</div>
+  </div>
+  <script src="basis.js"></script>
+  <script src="logik.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "id": "de.dwb.kartenwerk",
+  "name": "Kartenwerk dwb",
+  "version": "1.0.0",
+  "main": "index.html",
+  "manifestVersion": 5,
+  "host": {
+    "app": "ID",
+    "minVersion": "18.5.0",
+    "data": { "loadEvent": "startup" }
+  },
+  "requiredPermissions": { "localFileSystem": "fullAccess" },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "dwbKartenwerk",
+      "label": { "default": "Kartenwerk dwb" },
+      "minimumSize": { "width": 250, "height": 120 },
+      "maximumSize": { "width": 1600, "height": 2400 },
+      "preferredDockedSize": { "width": 260, "height": 520 },
+      "preferredFloatingSize": { "width": 280, "height": 560 }
+    }
+  ]
+}

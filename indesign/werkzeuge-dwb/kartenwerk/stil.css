@@ -1,0 +1,4 @@
+/* Ergänzung zu basis.css */
+.feld select + .knopf { flex: 0 0 auto; }
+.verborgen { display: none; }
+.zeile .rechts { max-width: 55%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

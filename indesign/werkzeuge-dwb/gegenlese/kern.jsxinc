@@ -1,0 +1,209 @@
+// Gegenlese dwb: ExtendScript-Teil (braucht basis.jsxinc). Liest Stände aus, setzt Siegel, baut das Protokoll.
+
+var GEGEN_SIEGEL = "dwbSiegel";
+
+function gegenRund(n) { return Math.round(n * 100) / 100; }
+
+// Maße eines Objekts relativ zur Seitenecke, plus Bildinhalt.
+function gegenObjekt(o) {
+    var seite = o.parentPage;
+    if (!seite) return null;   // Montagefläche zählt nicht
+    var g = o.geometricBounds, s = seite.bounds;
+    var e = {
+        id: o.id, typ: o.constructor.name, seite: String(seite.name), nr: seite.documentOffset,
+        x: gegenRund(g[1] - s[1]), y: gegenRund(g[0] - s[0]), b: gegenRund(g[3] - g[1]), h: gegenRund(g[2] - g[0]),
+        siegel: String(o.extractLabel(GEGEN_SIEGEL)), bild: "", sx: 0, sy: 0, bx: 0, by: 0, text: ""
+    };
+    try {
+        if (e.typ !== "Group" && o.graphics.length) {
+            var bild = o.graphics[0], bg = bild.geometricBounds;
+            e.bild = bild.itemLink ? String(bild.itemLink.name) : "eingebettet";
+            e.sx = gegenRund(bild.absoluteHorizontalScale);
+            e.sy = gegenRund(bild.absoluteVerticalScale);
+            e.bx = gegenRund(bg[1] - g[1]);
+            e.by = gegenRund(bg[0] - g[0]);
+        }
+    } catch (err) { /* kein Bildrahmen */ }
+    try {
+        if (e.typ === "TextFrame") e.text = String(o.contents).substring(0, 60);
+    } catch (err2) {}
+    return e;
+}
+
+function gegenAuslesen(doc) {
+    var aus = { name: String(doc.name), seiten: doc.pages.length, objekte: [], texte: [] };
+    var alle = doc.allPageItems, i, j;
+    for (i = 0; i < alle.length; i++) {
+        var o = alle[i].getElements()[0];
+        // Bildinhalte hängen am Rahmen und werden dort mitgelesen.
+        var art = o.constructor.name;
+        if (dwbHat(["Image", "PDF", "EPS", "ImportedPage", "PICT", "WMF"], art)) continue;
+        try { var e = gegenObjekt(o); if (e) aus.objekte.push(e); } catch (err) {}
+    }
+    for (i = 0; i < doc.stories.length; i++) {
+        var st = doc.stories[i];
+        try {
+            var rahmen = st.textContainers, starts = [], seiten = [], ids = [];
+            for (j = 0; j < rahmen.length; j++) {
+                if (!rahmen[j].characters.length) continue;
+                starts.push(rahmen[j].characters[0].index);
+                seiten.push(dwbSeite(rahmen[j]));
+                ids.push(rahmen[j].id);
+            }
+            if (!rahmen.length || !dwbSeite(rahmen[0])) continue;
+            var absaetze = [];
+            if (st.paragraphs.length) {
+                var inhalt = st.paragraphs.everyItem().contents, ab = st.paragraphs.everyItem().index;
+                if (!(inhalt instanceof Array)) { inhalt = [inhalt]; ab = [ab]; }
+                for (j = 0; j < inhalt.length; j++) {
+                    var k = 0;
+                    while (k + 1 < starts.length && starts[k + 1] <= ab[j]) k++;
+                    var t = String(inhalt[j]).replace(/[\r\n]+$/, "").replace(/[\uFFFC\uFEFF\u0016\u0004\u0018]/g, "");
+                    if (t.length) absaetze.push({ t: t, seite: seiten[k] || "", id: ids[k] || rahmen[0].id });
+                }
+            }
+            // Tabellenzellen stehen nicht im Fließtext.
+            for (j = 0; j < st.tables.length; j++) {
+                var zellen = st.tables[j].cells.everyItem().contents;
+                if (!(zellen instanceof Array)) zellen = [zellen];
+                for (var z = 0; z < zellen.length; z++)
+                    if (typeof zellen[z] === "string" && zellen[z].length)
+                        absaetze.push({ t: zellen[z], seite: seiten[0] || "", id: rahmen[0].id });
+            }
+            aus.texte.push({ id: st.id, absaetze: absaetze });
+        } catch (err2) {}
+    }
+    return aus;
+}
+
+// {} → offenes Dokument; { pfad } → Datei unsichtbar öffnen, lesen, ohne Sichern schließen.
+function gegenStand(arg) {
+    var offen = dwbDok();
+    if (!arg.pfad) return gegenAuslesen(offen);
+    var datei = new File(arg.pfad);
+    if (!datei.exists) throw new Error("Datei nicht gefunden: " + arg.pfad);
+    // Ob der Stand schon offen ist, entscheidet die ID: Pfade taugen dafür nicht (Umlaut-Schreibweise,
+    // Verknüpfungen). Was vorher offen war, wird nie geschlossen.
+    var vorher = {}, i;
+    for (i = 0; i < app.documents.length; i++) vorher["d" + app.documents[i].id] = true;
+    var alt = app.open(datei, false);
+    if (vorher["d" + alt.id]) {
+        if (alt.id === offen.id) throw new Error("Das ist das offene Dokument selbst. Bitte einen älteren Stand wählen.");
+        return gegenAuslesen(alt);
+    }
+    try { return gegenAuslesen(alt); }
+    finally { alt.close(SaveOptions.NO); }
+}
+
+// Das Dateisystem liefert Umlaute oft zerlegt (a + Punkte): für den Vergleich zusammensetzen.
+function gegenName(datei) {
+    return File.decode(datei.name).replace(/a\u0308/g, "\u00E4").replace(/o\u0308/g, "\u00F6").replace(/u\u0308/g, "\u00FC")
+        .replace(/A\u0308/g, "\u00C4").replace(/O\u0308/g, "\u00D6").replace(/U\u0308/g, "\u00DC").toLowerCase();
+}
+
+// Neueste Fassung im Ordner „Versionen“, benannt wie das Skript „Version sichern“ es tut:
+// Name_JJJJ-MM-TT.indd bzw. Name_JJJJ-MM-TT_2.indd
+function gegenLetzteVersion() {
+    var doc = dwbDok();
+    if (!doc.saved) throw new Error("Das Dokument wurde noch nie gesichert.");
+    var ordner = new Folder(doc.filePath.fsName + "/Versionen");
+    if (!ordner.exists) throw new Error("Neben dem Dokument liegt kein Ordner „Versionen“.");
+    var basis = gegenName(doc.fullName).replace(/\.indd$/, "");
+    var dateien = ordner.getFiles(), beste = null, rang = "", i;
+    for (i = 0; i < dateien.length; i++) {
+        if (!(dateien[i] instanceof File)) continue;
+        var n = gegenName(dateien[i]);
+        if (n.substring(0, basis.length) !== basis) continue;
+        var m = /^_(\d{4}-\d{2}-\d{2})(?:_(\d+))?\.indd$/.exec(n.substring(basis.length));
+        if (!m) continue;
+        var r = m[1] + ("000" + (m[2] || "1")).slice(-4);
+        if (r > rang) { rang = r; beste = dateien[i]; }
+    }
+    if (!beste) throw new Error("Im Ordner „Versionen“ liegt kein Stand dieses Dokuments.");
+    return beste.fsName;
+}
+
+// ------------------------------------------------------------------ Siegel
+function gegenMass(e) { return [e.b, e.h, e.sx, e.sy].join("|"); }
+
+// { an: true|false } wirkt auf die Auswahl.
+function gegenSiegel(arg) {
+    dwbDok();
+    if (!app.selection.length) throw new Error("Bitte zuerst Objekte auswählen.");
+    return dwbEinSchritt(arg.an ? "Siegel setzen" : "Siegel lösen", function () {
+        var n = 0;
+        for (var i = 0; i < app.selection.length; i++) {
+            var o = app.selection[i];
+            if (!o.hasOwnProperty("geometricBounds") || !o.parentPage) continue;
+            var e = gegenObjekt(o);
+            o.insertLabel(GEGEN_SIEGEL, arg.an ? gegenMass(e) : "");
+            n++;
+        }
+        return n;
+    });
+}
+
+// Alle versiegelten Objekte mit Soll- und Ist-Maß.
+function gegenSiegelPruefen() {
+    var doc = dwbDok(), alle = doc.allPageItems, aus = [];
+    for (var i = 0; i < alle.length; i++) {
+        var o = alle[i].getElements()[0];
+        var soll = String(o.extractLabel(GEGEN_SIEGEL));
+        if (!soll) continue;
+        var e = gegenObjekt(o);
+        if (!e) { aus.push({ id: o.id, seite: "", soll: soll, ist: "", bild: "" }); continue; }
+        aus.push({ id: e.id, seite: e.seite, soll: soll, ist: gegenMass(e), bild: e.bild });
+    }
+    return aus;
+}
+
+// ------------------------------------------------------------------ Protokoll
+// { titel, zeilen: [{seite, titel, detail}], pfad } → PDF mit der Änderungsliste.
+function gegenProtokoll(arg) {
+    var doc = app.documents.add(false);
+    try {
+        doc.viewPreferences.horizontalMeasurementUnits = MeasurementUnits.POINTS;
+        var dp = doc.documentPreferences;
+        dp.facingPages = false;
+        dp.pageWidth = "210mm";
+        dp.pageHeight = "297mm";
+        var text = arg.titel + "\r", i;
+        for (i = 0; i < arg.zeilen.length; i++) {
+            var z = arg.zeilen[i];
+            text += (z.seite ? "Seite " + z.seite : "Ohne Seite") + "\t" + z.titel + (z.detail ? ": " + z.detail : "") + "\r";
+        }
+        if (!arg.zeilen.length) text += "Keine Änderungen.\r";
+        var seite = doc.pages[0], s = seite.bounds;
+        var rand = [s[0] + 50, s[1] + 56, s[2] - 50, s[3] - 50];
+        var rahmen = seite.textFrames.add();
+        rahmen.geometricBounds = rand;
+        var story = rahmen.parentStory;
+        story.contents = text;
+        story.pointSize = "9.5pt";
+        story.leading = "13pt";
+        story.justification = Justification.LEFT_ALIGN;
+        story.leftIndent = "60pt";
+        story.firstLineIndent = "-60pt";
+        story.spaceAfter = "3pt";
+        try { story.tabStops.add({ position: "60pt" }); } catch (e) {}
+        var kopf = story.paragraphs[0];
+        kopf.leftIndent = 0;
+        kopf.firstLineIndent = 0;
+        kopf.pointSize = "16pt";
+        kopf.leading = "20pt";
+        kopf.spaceAfter = "14pt";
+        var letzter = rahmen, n = 0;
+        while (letzter.overflows && n++ < 60) {
+            var neu = doc.pages.add();
+            var nr = neu.textFrames.add();
+            var ns = neu.bounds;
+            nr.geometricBounds = [ns[0] + 50, ns[1] + 56, ns[2] - 50, ns[3] - 50];
+            letzter.nextTextFrame = nr;
+            letzter = nr;
+        }
+        doc.exportFile(ExportFormat.PDF_TYPE, new File(arg.pfad), false);
+    } finally {
+        doc.close(SaveOptions.NO);
+    }
+    return arg.pfad;
+}

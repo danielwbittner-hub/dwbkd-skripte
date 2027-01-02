@@ -1,0 +1,354 @@
+// Anzeigenweber dwb: ExtendScript-Teil (braucht basis.jsxinc). Merkt Anzeigen, liest Seiten, verschiebt.
+// Anzeigen werden ausschließlich verschoben (move), nie in ihren Maßen gesetzt; anzPruefMass belegt das.
+
+var ANZ = "dwbAnzeige";
+var ANZ_FELDER = ["dwbAnzeige", "dwbAnzName", "dwbAnzKennwort", "dwbAnzVerbot", "dwbAnzFest", "dwbAnzLage", "dwbAnzHeim"];
+
+function anzMM(pt) { return Math.round(pt * 25.4 / 72 * 1000) / 1000; }
+function anzPT(mm) { return mm * 72 / 25.4; }
+
+// page.bounds und Objektmaße passen nur mit Druckbogen-Ursprung zusammen.
+function anzMitBogen(doc, funktion) {
+    var vp = doc.viewPreferences, alt = vp.rulerOrigin;
+    vp.rulerOrigin = RulerOrigin.SPREAD_ORIGIN;
+    try { return funktion(); }
+    finally { vp.rulerOrigin = alt; }
+}
+
+// Vom gewählten Teil (Bild, Objekt in einer Gruppe) zum obersten Objekt. null bei verankerten Objekten.
+function anzOberstes(o) {
+    var x = o, n = 0;
+    while (n++ < 30) {
+        var p = x.parent;
+        if (!p) return null;
+        var art = p.constructor.name;
+        if (art === "Spread" || art === "MasterSpread" || art === "Page")
+            return { objekt: x.getElements()[0], muster: art === "MasterSpread" };
+        if (art === "Character" || art === "Story" || art === "Cell" || art === "XmlStory") return null;
+        x = p;
+    }
+    return null;
+}
+
+function anzGemerkt(o) { try { return String(o.extractLabel(ANZ)) === "1"; } catch (e) { return false; } }
+
+// Alle gemerkten Anzeigen (ohne Mustervorlagen und ohne Doppelte in gemerkten Gruppen).
+function anzAlle(doc) {
+    var alle = doc.allPageItems, aus = [], i;
+    for (i = 0; i < alle.length; i++) {
+        var o = alle[i].getElements()[0];
+        if (!anzGemerkt(o)) continue;
+        var x = o, drin = false, muster = false, verankert = false, gruppe = false, n = 0;
+        while (n++ < 30) {
+            var p = x.parent;
+            if (!p) break;
+            var art = p.constructor.name;
+            if (art === "MasterSpread") muster = true;
+            if (art === "Spread" || art === "MasterSpread" || art === "Page") break;
+            if (art === "Character" || art === "Story" || art === "Cell") { verankert = true; break; }
+            if (anzGemerkt(p)) drin = true;
+            if (art === "Group") gruppe = true;
+            x = p;
+        }
+        if (!drin && !muster) aus.push({ o: o, verankert: verankert, gruppe: gruppe });
+    }
+    return aus;
+}
+
+function anzBogenIndex(o) {
+    var x = o, n = 0;
+    while (n++ < 30 && x) {
+        x = x.parent;
+        if (x && x.constructor.name === "Spread") return x.index;
+        if (x && x.constructor.name === "Page") return x.parent.index;
+    }
+    return -1;
+}
+
+function anzGesperrt(o) { try { return o.locked || o.itemLayer.locked; } catch (e) { return false; } }
+function anzVersteckt(o) { try { return !o.visible || !o.itemLayer.visible; } catch (e) { return false; } }
+
+function anzVorschlag(o, nr) {
+    var i, g;
+    try {
+        g = o.allGraphics;
+        for (i = 0; i < g.length; i++)
+            if (g[i].itemLink) return String(g[i].itemLink.name).replace(/\.[^.]{1,5}$/, "");
+    } catch (e) {}
+    try {
+        var t = o.constructor.name === "TextFrame" ? [o] : o.textFrames.everyItem().getElements();
+        for (i = 0; i < t.length; i++) {
+            var zeile = dwbTrim(String(t[i].contents).split(/[\r\n\u2028]/)[0].replace(/[\uFFFC\uFEFF\u0016\u0004\u0018]/g, ""));
+            if (zeile.length) return zeile.substring(0, 40);
+        }
+    } catch (e2) {}
+    return "Anzeige " + nr;
+}
+
+// Oberste Objekte der Auswahl, ohne Doppelte.
+function anzAuswahlObjekte() {
+    var doc = dwbDok(), sel = app.selection, aus = [], gesehen = {}, i;
+    if (!sel.length) throw new Error("Bitte zuerst Anzeigen auswählen (Rahmen oder Gruppen).");
+    for (i = 0; i < sel.length; i++) {
+        var s = sel[i];
+        if (!s.hasOwnProperty("visibleBounds"))
+            throw new Error("Das ist eine Textauswahl. Bitte die Anzeige mit dem Auswahlwerkzeug anklicken.");
+        var t = anzOberstes(s);
+        if (!t) throw new Error("Verankerte Objekte im Text lassen sich nicht verschieben. Bitte die Anzeige aus dem Text lösen.");
+        if (t.muster) throw new Error("Objekte auf Musterseiten werden nicht als Anzeige gemerkt.");
+        if (!gesehen[t.objekt.id]) { gesehen[t.objekt.id] = true; aus.push(t.objekt); }
+    }
+    return aus;
+}
+
+function anzMerken() {
+    var objekte = anzAuswahlObjekte(), nr = anzAlle(dwbDok()).length;
+    return dwbEinSchritt("Anzeigen merken", function () {
+        var neu = 0, schon = 0, gesperrt = 0, i;
+        for (i = 0; i < objekte.length; i++) {
+            var o = objekte[i];
+            if (anzGemerkt(o)) { schon++; continue; }
+            try {
+                o.insertLabel(ANZ, "1");
+                o.insertLabel("dwbAnzName", anzVorschlag(o, ++nr));
+                neu++;
+            } catch (e) { gesperrt++; }
+        }
+        return { neu: neu, schon: schon, gesperrt: gesperrt };
+    });
+}
+
+// { ids } oder die Auswahl
+function anzLoesen(arg) {
+    var doc = dwbDok(), objekte = [], i;
+    if (arg.ids && arg.ids.length) {
+        for (i = 0; i < arg.ids.length; i++) { var x = dwbObjekt(doc, arg.ids[i]); if (x) objekte.push(x); }
+    } else objekte = anzAuswahlObjekte();
+    return dwbEinSchritt("Anzeigen lösen", function () {
+        var n = 0, k, j;
+        for (k = 0; k < objekte.length; k++) {
+            if (!anzGemerkt(objekte[k])) continue;
+            for (j = 0; j < ANZ_FELDER.length; j++) objekte[k].insertLabel(ANZ_FELDER[j], "");
+            n++;
+        }
+        return n;
+    });
+}
+
+// IDs der gemerkten Anzeigen in der Auswahl
+function anzAuswahl() {
+    var objekte = anzAuswahlObjekte(), aus = [], i;
+    for (i = 0; i < objekte.length; i++) if (anzGemerkt(objekte[i])) aus.push(objekte[i].id);
+    return aus;
+}
+
+// { ids, name?, kennwort?, verbot?, fest?, lage? } – nur mitgegebene Felder werden gesetzt
+function anzSetzen(arg) {
+    var doc = dwbDok();
+    return dwbEinSchritt("Anzeige einstellen", function () {
+        var n = 0, i;
+        for (i = 0; i < arg.ids.length; i++) {
+            var o = dwbObjekt(doc, arg.ids[i]);
+            if (!o || !anzGemerkt(o)) continue;
+            if (arg.name !== undefined) o.insertLabel("dwbAnzName", dwbTrim(arg.name));
+            if (arg.kennwort !== undefined) o.insertLabel("dwbAnzKennwort", dwbTrim(arg.kennwort));
+            if (arg.verbot !== undefined) o.insertLabel("dwbAnzVerbot", dwbTrim(arg.verbot));
+            if (arg.fest !== undefined) o.insertLabel("dwbAnzFest", arg.fest ? "1" : "");
+            if (arg.lage !== undefined) o.insertLabel("dwbAnzLage", arg.lage === "egal" ? "" : arg.lage);
+            n++;
+        }
+        return n;
+    });
+}
+
+// Seiten mit Satzspiegel und Spalten (mm, relativ zur Seitenecke) und alle Anzeigen. Ändert nichts.
+function anzStand() {
+    var doc = dwbDok();
+    return anzMitBogen(doc, function () {
+        var facing = doc.documentPreferences.facingPages, seiten = [], anzeigen = [], i, j;
+        for (i = 0; i < doc.pages.length; i++) {
+            var p = doc.pages[i], b = p.bounds, mp = p.marginPreferences, bogen = p.parent;
+            // Vorsicht: ExtendScript verkettet a ? b : c ? d : e falsch herum – darum überall Klammern.
+            var seite = p.side === PageSideOptions.LEFT_HAND ? "links" : (p.side === PageSideOptions.RIGHT_HAND ? "rechts" : "");
+            // Bei Doppelseiten heißt „links“ innen und „rechts“ außen – linke Seiten also getauscht.
+            var tausch = facing && seite === "links";
+            var l = tausch ? mp.right : mp.left, r = tausch ? mp.left : mp.right;
+            var satz = { x: anzMM(l), y: anzMM(mp.top), b: anzMM(b[3] - b[1] - l - r), h: anzMM(b[2] - b[0] - mp.top - mp.bottom) };
+            var pos = mp.columnsPositions, spalten = [];
+            for (j = 0; j + 1 < pos.length; j += 2) spalten.push([anzMM(l + pos[j]), anzMM(l + pos[j + 1])]);
+            var platz = 0, imBogen = bogen.pages.length;
+            for (j = 0; j < imBogen; j++) if (bogen.pages[j].id === p.id) platz = j;
+            seiten.push({ nr: i, name: String(p.name), bogen: bogen.index, platz: platz, anzahl: imBogen, seite: seite,
+                          satz: satz, spalten: spalten });
+        }
+        var liste = anzAlle(doc);
+        for (i = 0; i < liste.length; i++) {
+            var o = liste[i].o, v = o.visibleBounds, pp = null;
+            try { pp = o.parentPage; } catch (e) {}
+            var ecke = pp ? pp.bounds : [0, 0];
+            var problem = liste[i].verankert ? "im Text verankert" : (liste[i].gruppe ? "steckt in einer Gruppe"
+                : (anzGesperrt(o) ? "gesperrt" : (anzVersteckt(o) ? "ausgeblendet" : "")));
+            anzeigen.push({
+                id: o.id, name: String(o.extractLabel("dwbAnzName")), kennwort: String(o.extractLabel("dwbAnzKennwort")),
+                verbot: String(o.extractLabel("dwbAnzVerbot")), fest: String(o.extractLabel("dwbAnzFest")) === "1",
+                lage: String(o.extractLabel("dwbAnzLage")) || "egal", problem: problem,
+                nr: pp ? pp.documentOffset : -1, seite: pp ? String(pp.name) : "",
+                x: pp ? anzMM(v[1] - ecke[1]) : 0, y: pp ? anzMM(v[0] - ecke[0]) : 0,
+                b: anzMM(v[3] - v[1]), h: anzMM(v[2] - v[0])
+            });
+        }
+        return { name: String(doc.name), facing: facing, seiten: seiten, anzeigen: anzeigen };
+    });
+}
+
+// Fingerabdruck aller Maße: Rahmen, Bildskalierung und Bildausschnitt.
+function anzMass(o) {
+    var v = o.visibleBounds, g = o.geometricBounds, m = [v[3] - v[1], v[2] - v[0], g[3] - g[1], g[2] - g[0]], i;
+    var bilder = o.allGraphics;
+    for (i = 0; i < bilder.length; i++) {
+        var q = bilder[i].geometricBounds, f = bilder[i].parent.geometricBounds;
+        m.push(bilder[i].absoluteHorizontalScale, bilder[i].absoluteVerticalScale,
+               q[3] - q[1], q[2] - q[0], q[1] - f[1], q[0] - f[0]);
+    }
+    return m;
+}
+function anzPruefMass(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 0.01) return false;
+    return true;
+}
+
+// Auf den Druckbogen bogenIndex bringen und die sichtbare Ecke auf (x, y) in Punkt setzen.
+function anzSchiebe(doc, o, ziel, bogenIndex, x, y) {
+    if (anzBogenIndex(o) !== bogenIndex) o.move(ziel);
+    var v = o.visibleBounds;
+    o.move(undefined, [x - v[1], y - v[0]]);
+}
+
+// Neben den Druckbogen auf die Montagefläche legen; „stapel“ merkt sich die nächste freie Stelle je Bogen.
+function anzParken(doc, o, bogenIndex, stapel) {
+    var bogen = doc.spreads[bogenIndex], links = 1e9, oben = 1e9, unten = -1e9, i;
+    for (i = 0; i < bogen.pages.length; i++) {
+        var b = bogen.pages[i].bounds;
+        links = Math.min(links, b[1]); oben = Math.min(oben, b[0]); unten = Math.max(unten, b[2]);
+    }
+    var s = stapel[bogenIndex] || (stapel[bogenIndex] = { y: oben, rechts: links - anzPT(10), breit: 0 });
+    var v = o.visibleBounds, w = v[3] - v[1], h = v[2] - v[0];
+    if (s.y > oben && s.y + h > unten) { s.rechts -= s.breit + anzPT(5); s.y = oben; s.breit = 0; }
+    anzSchiebe(doc, o, bogen, bogenIndex, s.rechts - w, s.y);
+    s.y += h + anzPT(5);
+    s.breit = Math.max(s.breit, w);
+}
+
+// { plan: [{id, nr, x, y}] (mm, relativ zur Seite), rest: [id], bereich: [nr] } – ein Rückgängig-Schritt.
+function anzVerteilen(arg) {
+    var doc = dwbDok(), ergebnis, fehler = [], k;
+    // Vor dem Schritt prüfen: Meldungen aus dem Schritt heraus verunstaltet InDesign.
+    for (k = 0; k < arg.plan.length; k++)
+        if (!dwbObjekt(doc, arg.plan[k].id)) throw new Error("Eine Anzeige gibt es nicht mehr. Bitte noch einmal verteilen.");
+    ergebnis = dwbEinSchritt("Anzeigen verteilen", function () {
+        return anzMitBogen(doc, function () {
+            var bewegt = 0, geparkt = 0, geblieben = [], imBereich = {}, stapel = {}, i;
+            for (i = 0; i < arg.bereich.length; i++) imBereich[arg.bereich[i]] = true;
+            var schiebe = function (o, funktion) {
+                var vorher = anzMass(o);
+                funktion();
+                if (!anzPruefMass(vorher, anzMass(o))) fehler.push("Maß verändert: " + o.extractLabel("dwbAnzName"));
+            };
+            // Erst den Rest wegräumen, damit er nicht unter neu platzierten Anzeigen liegen bleibt.
+            for (i = 0; i < arg.rest.length; i++) {
+                var r = dwbObjekt(doc, arg.rest[i]);
+                if (!r || anzGesperrt(r)) continue;
+                var pp = r.parentPage;
+                if (!pp || !imBereich[pp.documentOffset]) continue;
+                var hier = anzBogenIndex(r), heim = String(r.extractLabel("dwbAnzHeim")).split("|");
+                try {
+                    schiebe(r, function () {
+                        if (heim.length === 3 && doc.spreads[Number(heim[0])].isValid) {
+                            anzSchiebe(doc, r, doc.spreads[Number(heim[0])], Number(heim[0]), Number(heim[1]), Number(heim[2]));
+                            if (!r.parentPage || !imBereich[r.parentPage.documentOffset]) return;
+                        }
+                        anzParken(doc, r, hier, stapel);
+                    });
+                    geparkt++;
+                } catch (e) { geblieben.push(String(r.extractLabel("dwbAnzName"))); }
+            }
+            for (i = 0; i < arg.plan.length; i++) {
+                var z = arg.plan[i], o = dwbObjekt(doc, z.id);
+                var seite = doc.pages[z.nr];
+                if (!o.parentPage) {      // Ablageplatz merken, falls sie später nicht mehr passt
+                    var v0 = o.visibleBounds;
+                    o.insertLabel("dwbAnzHeim", [anzBogenIndex(o), v0[1], v0[0]].join("|"));
+                }
+                schiebe(o, function () {
+                    var bogen = seite.parent.index;
+                    if (anzBogenIndex(o) !== bogen) o.move(seite);
+                    var pb = seite.bounds;
+                    anzSchiebe(doc, o, seite, bogen, pb[1] + anzPT(z.x), pb[0] + anzPT(z.y));
+                });
+                var pb2 = seite.bounds, v = o.visibleBounds;
+                if (Math.abs(v[1] - pb2[1] - anzPT(z.x)) > 0.05 || Math.abs(v[0] - pb2[0] - anzPT(z.y)) > 0.05)
+                    fehler.push("Nicht am Ziel: " + o.extractLabel("dwbAnzName"));
+                bewegt++;
+            }
+            return { bewegt: bewegt, geparkt: geparkt, geblieben: geblieben };
+        });
+    });
+    if (fehler.length) {
+        doc.undo();
+        throw new Error("Abgebrochen und zurückgenommen – " + fehler.join("; "));
+    }
+    return ergebnis;
+}
+
+// { bereich: [nr] } → Anzeigen auf diesen Seiten und alles andere auf denselben Bögen (Punkt, Bogenkoordinaten).
+function anzGelaende(arg) {
+    var doc = dwbDok();
+    return anzMitBogen(doc, function () {
+        var imBereich = {}, boegen = {}, anzeigen = [], andere = [], i, k;
+        for (i = 0; i < arg.bereich.length; i++) {
+            imBereich[arg.bereich[i]] = true;
+            boegen[doc.pages[arg.bereich[i]].parent.index] = true;
+        }
+        var eintrag = function (o, bogen) {
+            var v = o.visibleBounds, pp = null;
+            try { pp = o.parentPage; } catch (e) {}
+            return { id: o.id, bogen: bogen, x: v[1], y: v[0], b: v[3] - v[1], h: v[2] - v[0], seite: pp ? String(pp.name) : "" };
+        };
+        var liste = anzAlle(doc);
+        for (i = 0; i < liste.length; i++) {
+            var o = liste[i].o, pp = o.parentPage;
+            if (!pp || !imBereich[pp.documentOffset] || anzVersteckt(o)) continue;
+            var a = eintrag(o, anzBogenIndex(o));
+            a.name = String(o.extractLabel("dwbAnzName"));
+            try { a.umfluss = o.textWrapPreferences.textWrapMode !== TextWrapModes.NONE; } catch (e3) {}
+            anzeigen.push(a);
+        }
+        for (k in boegen) {
+            var teile = doc.spreads[Number(k)].pageItems.everyItem().getElements();
+            for (i = 0; i < teile.length; i++) {
+                var t = teile[i];
+                if (anzGemerkt(t) || anzVersteckt(t)) continue;
+                var e = eintrag(t, Number(k)), art = t.constructor.name;
+                e.text = art === "TextFrame";
+                e.name = art === "TextFrame" ? "Textrahmen" : (art === "Group" ? "Gruppe" : (art === "GraphicLine" ? "Linie" : "Rahmen"));
+                try {
+                    if (art === "TextFrame") {
+                        var anfang = dwbTrim(String(t.contents).replace(/[\r\n\u2028\t]+/g, " ").replace(/[\uFFFC\uFEFF\u0016\u0004\u0018]/g, ""));
+                        if (anfang.length) e.name += " „" + anfang.substring(0, 30) + "“";
+                    } else if (t.allGraphics.length && t.allGraphics[0].itemLink) {
+                        e.name += " " + t.allGraphics[0].itemLink.name;
+                    }
+                } catch (err) {}
+                andere.push(e);
+            }
+        }
+        return { anzeigen: anzeigen, andere: andere };
+    });
+}
+
+// { pfad, text } – mit genau einem BOM, damit Excel die Umlaute erkennt.
+function anzListeSchreiben(arg) {
+    dwbSchreiben(arg.pfad, "\uFEFF" + arg.text);
+    return arg.pfad;
+}

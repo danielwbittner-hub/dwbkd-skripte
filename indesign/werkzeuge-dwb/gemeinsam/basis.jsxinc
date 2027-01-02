@@ -1,0 +1,121 @@
+// Gemeinsamer ExtendScript-Unterbau der dwb-Werkzeuge (ES3: kein JSON, kein forEach/indexOf/trim).
+// Das Bedienfeld schickt  basis + kern + "dwbLauf(funktion, {…});"  per app.doScript und liest JSON zurück.
+
+function dwbText(s) {
+    return '"' + String(s).replace(/[\\"\u0000-\u001f\u2028\u2029]/g, function (c) {
+        if (c === '"') return '\\"';
+        if (c === "\\") return "\\\\";
+        if (c === "\n") return "\\n";
+        if (c === "\r") return "\\r";
+        if (c === "\t") return "\\t";
+        var h = "000" + c.charCodeAt(0).toString(16);
+        return "\\u" + h.substr(h.length - 4);
+    }) + '"';
+}
+
+function dwbJSON(x) {
+    var t = typeof x, a = [], i, k;
+    if (x === null || x === undefined) return "null";
+    if (t === "number") return isFinite(x) ? String(x) : "null";
+    if (t === "boolean") return String(x);
+    if (t === "string") return dwbText(x);
+    if (x instanceof Array) {
+        for (i = 0; i < x.length; i++) a.push(dwbJSON(x[i]));
+        return "[" + a.join(",") + "]";
+    }
+    for (k in x) if (x.hasOwnProperty(k)) a.push(dwbText(k) + ":" + dwbJSON(x[k]));
+    return "{" + a.join(",") + "}";
+}
+
+// Rahmen um jeden Aufruf: Maße in Punkt, keine Dialoge, alles wird zurückgestellt.
+function dwbLauf(funktion, arg) {
+    var p = app.scriptPreferences, altM = p.measurementUnit, altI = p.userInteractionLevel, aus;
+    try {
+        p.measurementUnit = MeasurementUnits.POINTS;
+        p.userInteractionLevel = UserInteractionLevels.NEVER_INTERACT;
+        aus = dwbJSON({ ok: true, wert: funktion(arg || {}) });
+    } catch (e) {
+        aus = dwbJSON({ ok: false, fehler: String(e.message || e).replace(/^Uncaught JavaScript exception:\s*/, ""), zeile: e.line || 0 });
+    } finally {
+        p.measurementUnit = altM;
+        p.userInteractionLevel = altI;
+    }
+    return aus;
+}
+
+// Alle Änderungen eines Knopfdrucks = EIN Rückgängig-Schritt.
+function dwbEinSchritt(name, funktion) {
+    var wert;
+    app.doScript(function () { wert = funktion(); }, ScriptLanguage.JAVASCRIPT, [], UndoModes.ENTIRE_SCRIPT, name);
+    return wert;
+}
+
+function dwbDok() {
+    if (!app.documents.length) throw new Error("Kein Dokument geöffnet.");
+    return app.activeDocument;
+}
+
+function dwbHat(liste, wert) {
+    for (var i = 0; i < liste.length; i++) if (liste[i] === wert) return true;
+    return false;
+}
+
+function dwbTrim(s) { return String(s).replace(/^\s+|\s+$/g, ""); }
+
+// Name der Seite, auf der ein Objekt liegt ("" = Montagefläche).
+function dwbSeite(objekt) {
+    try { return objekt.parentPage ? String(objekt.parentPage.name) : ""; } catch (e) { return ""; }
+}
+
+// Objekt per ID, auch in Gruppen. null, wenn es das nicht mehr gibt.
+function dwbObjekt(doc, id) {
+    var o = doc.pageItems.itemByID(id);
+    if (o.isValid) return o.getElements()[0];
+    var alle = doc.allPageItems;
+    for (var i = 0; i < alle.length; i++) if (alle[i].id === id) return alle[i];
+    return null;
+}
+
+// Auswahl ins Fenster holen (Menübefehl 118790, in allen Sprachen gleich).
+function dwbEinpassen() {
+    try {
+        var befehl = app.menuActions.itemByID(118790);
+        if (!befehl.isValid) return;
+        if (!befehl.enabled) app.activeWindow.bringToFront();
+        befehl.invoke();
+    } catch (e) { /* dann bleibt es bei der Auswahl */ }
+}
+
+// { id } → Objekt auswählen und zeigen.
+function dwbZeige(arg) {
+    var doc = dwbDok(), o = dwbObjekt(doc, arg.id);
+    if (!o) throw new Error("Das Objekt gibt es nicht mehr. Bitte neu prüfen.");
+    try { if (o.parentPage) app.activeWindow.activePage = o.parentPage; } catch (e) {}
+    try { app.select(o); dwbEinpassen(); } catch (e2) { /* gesperrte Ebene: Seite steht schon */ }
+    return true;
+}
+
+// Shell-Befehl über AppleScript (nur Mac). Liefert stdout.
+function dwbQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+function dwbShell(befehl) {
+    var as = 'do shell script "' + befehl.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+    return String(app.doScript(as, ScriptLanguage.APPLESCRIPT_LANGUAGE));
+}
+
+function dwbSchreiben(pfad, inhalt) {
+    var f = new File(pfad);
+    f.encoding = "UTF-8";
+    f.lineFeed = "Unix";
+    if (!f.open("w")) throw new Error("Nicht schreibbar: " + pfad);
+    f.write(inhalt);
+    f.close();
+}
+
+function dwbLesen(pfad) {
+    var f = new File(pfad);
+    f.encoding = "UTF-8";
+    if (!f.open("r")) throw new Error("Nicht lesbar: " + pfad);
+    var t = f.read();
+    f.close();
+    return t.replace(/^\uFEFF/, "");
+}

@@ -1,0 +1,276 @@
+// Satzmeister dwb: ExtendScript-Teil (braucht basis.jsxinc). Liest Zeilen aus, zeigt Fundstellen, setzt Umbrüche.
+// Bewertet wird nichts hier, das macht logik.js.
+
+var SATZ_SCHRITT = "Sinnzeile umbrechen";
+
+function satzFeld(x) { return x instanceof Array ? x : [x]; }
+
+function satzZahlen(x) {
+    var a = satzFeld(x), i;
+    for (i = 0; i < a.length; i++) a[i] = Math.round(a[i] * 100) / 100;
+    return a;
+}
+
+// Inhalte als Zeichenketten; einzelne Sonderzeichen kommen als Aufzählung zurück.
+function satzTexte(x) {
+    var a = satzFeld(x), i;
+    for (i = 0; i < a.length; i++)
+        if (typeof a[i] !== "string") a[i] = String(a[i]) === "FORCED_LINE_BREAK" ? "\n" : "\u0001";
+    return a;
+}
+
+// Liegt der Rahmen sichtbar auf einer Druckseite (keine Musterseite, Montagefläche, ausgeblendete Ebene)?
+function satzSichtbar(rahmen) {
+    try {
+        if (rahmen.constructor.name !== "TextFrame") return null;   // Text auf Pfad
+        var seite = rahmen.parentPage;
+        if (!seite || seite.parent.constructor.name === "MasterSpread") return null;
+        if (!rahmen.itemLayer.visible || rahmen.visible === false) return null;
+        return seite;
+    } catch (e) { return null; }
+}
+
+// ExtendScript wird bei Feldern mit zehntausenden Einträgen quälend langsam (Zugriff kostet je Eintrag die
+// ganze Liste). Darum gehen Zahlen ungeprüft als Kette hinüber; logik.entpacken setzt sie zusammen.
+function satzKette(x) { return satzFeld(x).join(","); }
+
+function satzGeschichte(story) {
+    var rahmen = story.textContainers, infos = [], ende = -1, i;
+    for (i = 0; i < rahmen.length; i++) {
+        var f = rahmen[i].getElements()[0];
+        if (f.constructor.name !== "TextFrame") continue;
+        var anzahl = f.characters.length;          // leere Rahmen haben keinen Textbereich
+        if (!anzahl) continue;
+        var erstes = f.characters[0].index;
+        var seite = satzSichtbar(f), info = { f: f, von: erstes, bis: erstes + anzahl - 1, p: null, nr: 0, w: 0 };
+        ende = info.bis;
+        if (seite) {
+            info.p = String(seite.name);
+            info.nr = seite.documentOffset;
+            // Gedrehte Rahmen: Breiten und Lücken nicht messen, Umbrüche schon prüfen.
+            if (Math.abs(f.absoluteRotationAngle) < 0.1 && Math.abs(f.absoluteShearAngle) < 0.1)
+                info.w = f.textFramePreferences.textColumnFixedWidth;
+        }
+        infos.push(info);
+    }
+    var gibtWas = false;
+    for (i = 0; i < infos.length; i++) if (infos[i].p !== null) gibtWas = true;
+    if (!gibtWas) return null;
+
+    // Bei Übersatz verweigert InDesign die Positionen: dann nur den sichtbaren Bereich abfragen.
+    var uebersatz = rahmen[rahmen.length - 1].overflows;
+    var bereich = uebersatz ? story.characters.itemByRange(0, ende) : story;
+    if (!bereich.lines.length) return null;
+    var lines = bereich.lines.everyItem(), index = satzFeld(lines.index);
+    var z = {
+        t: satzTexte(lines.contents).join("\u0002"), i: index.join(","),
+        x: satzKette(lines.horizontalOffset), e: satzKette(lines.endHorizontalOffset), b: satzKette(lines.baseline),
+        j: satzKette(lines.justification), g: satzKette(lines.pointSize)
+    };
+    var aus = { s: story.id, n: story.length, z: z, r: [], w: [] };
+
+    // Wortpositionen nur für Blocksatz (daraus folgen lockere Zeilen und Gassen), Rahmen für Rahmen.
+    var blocksatz = z.j.indexOf("JUSTIFIED") >= 0;
+    for (i = 0; i < infos.length; i++) {
+        var r = infos[i];
+        aus.r.push({ p: r.p, nr: r.nr, w: r.w, von: r.von });
+        if (!blocksatz || !r.w) continue;
+        var teil = r.f;
+        if (uebersatz && i === infos.length - 1) {
+            // Das Wort in der letzten sichtbaren Zeile kann hinausragen: davor aufhören.
+            var k = index.length - 1;
+            while (k > 0 && index[k] > ende) k--;
+            if (index[k] <= r.von) continue;
+            teil = story.characters.itemByRange(r.von, index[k] - 1);
+        }
+        if (!teil.words.length) continue;
+        var words = teil.words.everyItem();
+        aus.w.push({ i: satzKette(words.index), a: satzKette(words.horizontalOffset), e: satzKette(words.endHorizontalOffset) });
+    }
+    return aus;
+}
+
+// Auswahl → [{ story, von, bis }]
+function satzAuswahl() {
+    var wahl = app.selection, aus = [], i, j;
+    if (!wahl.length) throw new Error("Bitte zuerst Textrahmen oder Text auswählen.");
+    function ganzerRahmen(f) {
+        var anzahl = f.characters.length;
+        if (anzahl) aus.push({ story: f.parentStory, von: f.characters[0].index, bis: f.characters[0].index + anzahl - 1 });
+    }
+    for (i = 0; i < wahl.length; i++) {
+        var o = wahl[i], art = o.constructor.name;
+        if (art === "TextFrame") ganzerRahmen(o);
+        else if (art === "Group") {
+            var alle = o.allPageItems;
+            for (j = 0; j < alle.length; j++) if (alle[j].constructor.name === "TextFrame") ganzerRahmen(alle[j].getElements()[0]);
+        } else if (o.hasOwnProperty("parentStory") && o.hasOwnProperty("insertionPoints")) {
+            if (o.parent && o.parent.constructor.name === "Cell") throw new Error("Text in Tabellen prüft der Satzmeister nicht.");
+            var st = o.parentStory;
+            if (art === "InsertionPoint") aus.push({ story: st, von: 0, bis: st.length - 1 });
+            else aus.push({ story: st, von: o.index, bis: o.index + o.length - 1 });
+        }
+    }
+    if (!aus.length) throw new Error("In der Auswahl ist kein Text.");
+    return aus;
+}
+
+// { bereich: "dokument" | "auswahl" }
+function satzLesen(arg) {
+    var doc = dwbDok(), aus = { name: String(doc.name), geschichten: [], fehlend: 0 }, i, nach = {};
+    var liste = [];
+    if (arg.bereich === "auswahl") {
+        var wahl = satzAuswahl();
+        for (i = 0; i < wahl.length; i++) {
+            var w = wahl[i], id = w.story.id;
+            if (!nach[id]) { nach[id] = []; liste.push(w.story); }
+            nach[id].push([w.von, w.bis]);
+        }
+    } else {
+        for (i = 0; i < doc.stories.length; i++) liste.push(doc.stories[i]);
+    }
+    for (i = 0; i < liste.length; i++) {
+        try {
+            var g = satzGeschichte(liste[i]);
+            if (!g) continue;
+            g.a = nach[g.s] || null;
+            aus.geschichten.push(g);
+        } catch (e) { aus.fehlend++; aus.grund = String(e.message) + " (Zeile " + e.line + ")"; }
+    }
+    return aus;
+}
+
+// { s, a, b, soll } → Fundstelle auswählen. Hat sich der Text verschoben, wird die nächste gleiche Stelle gesucht.
+function satzZeige(arg) {
+    var doc = dwbDok(), st = doc.stories.itemByID(arg.s);
+    if (!st.isValid) throw new Error("Den Text gibt es nicht mehr. Bitte neu prüfen.");
+    var alles = String(st.contents), a = arg.a;
+    if (alles.substr(a, arg.soll.length) !== arg.soll) {
+        var vor = alles.lastIndexOf(arg.soll, a), nach = alles.indexOf(arg.soll, a);
+        if (vor < 0 && nach < 0) throw new Error("Die Stelle wurde geändert. Bitte neu prüfen.");
+        // Kein verschachteltes ?: – ExtendScript klammert das falsch.
+        if (vor < 0) a = nach;
+        else if (nach < 0) a = vor;
+        else if (a - vor <= nach - a) a = vor;
+        else a = nach;
+    }
+    var b = Math.min(a + (arg.b - arg.a), st.length - 1);
+    var text = st.characters.itemByRange(a, b).texts[0];
+    try { var f = text.parentTextFrames[0]; if (f.parentPage) app.activeWindow.activePage = f.parentPage; } catch (e) {}
+    app.select(text);
+    try { text.showText(); } catch (e2) {}
+    return String(text.contents);
+}
+
+// ------------------------------------------------------------------ Sinnzeile
+function satzAbsatz() {
+    dwbDok();
+    var wahl = app.selection;
+    if (wahl.length !== 1) throw new Error("Bitte genau eine Überschrift auswählen (Textrahmen oder Text).");
+    var o = wahl[0], art = o.constructor.name;
+    if (!(art === "TextFrame" || (o.hasOwnProperty("parentStory") && o.hasOwnProperty("insertionPoints"))))
+        throw new Error("Bitte einen Textrahmen oder Text auswählen.");
+    if (o.parent && o.parent.constructor.name === "Cell") throw new Error("Text in Tabellen kann Sinnzeile nicht umbrechen.");
+    if (!o.paragraphs.length) throw new Error("Hier steht kein Text.");
+    return o.paragraphs[0];
+}
+
+function satzAbsatzText(p) { return String(p.contents).replace(/\r$/, ""); }
+
+function satzSinnLesen() {
+    var p = satzAbsatz(), text = satzAbsatzText(p);
+    if (!text.length) throw new Error("Der Absatz ist leer.");
+    if (text.length > 300) throw new Error("Das ist keine Überschrift: über 300 Zeichen.");
+    var erstes = p.characters[0];
+    if (!erstes.parentTextFrames.length) throw new Error("Die Überschrift steht im Übersatz. Mach den Rahmen kurz größer.");
+    var f = erstes.parentTextFrames[0], x, e, b, kein;
+    var zeichen = p.characters.everyItem(), n = text.length;   // die Absatzmarke am Ende fällt weg
+    try {
+        x = satzZahlen(zeichen.horizontalOffset).slice(0, n);
+        e = satzZahlen(zeichen.endHorizontalOffset).slice(0, n);
+        b = satzZahlen(zeichen.baseline).slice(0, n);
+        kein = satzFeld(zeichen.noBreak).slice(0, n);
+    } catch (err) { throw new Error("Die Überschrift läuft über. Mach den Rahmen kurz größer, dann noch einmal."); }
+    if (x.length !== text.length) throw new Error("Der Absatz enthält Zeichen, die sich nicht messen lassen (z. B. Tabelle oder Emoji).");
+    var einst = f.textFramePreferences, g = f.geometricBounds, ins = einst.insetSpacing;
+    if (!(ins instanceof Array)) ins = [ins, ins, ins, ins];
+    var groesse = erstes.pointSize, zab = erstes.leading;
+    if (typeof zab !== "number") zab = groesse * erstes.autoLeading / 100;
+    // Wie viel Höhe ist im Rahmen noch frei? null = egal: Text fließt weiter (Verkettung, Spalten)
+    // oder der Rahmen wächst mit. Das Sicherheitsnetz ist die Prüfung in satzUmbruch.
+    var frei = null;
+    try {
+        if (!f.nextTextFrame && einst.textColumnCount === 1 && !/HEIGHT/.test(String(einst.autoSizingType)))
+            frei = g[2] - g[0] - ins[0] - ins[2] - (f.lines[-1].baseline - f.lines[0].baseline + 0.8 * f.lines[0].pointSize);
+    } catch (err2) {}
+    // Spannt die Überschrift über mehrere Spalten, ist sie entsprechend breiter.
+    var breite = einst.textColumnFixedWidth;
+    try {
+        if (String(p.spanColumnType) === "SPAN_COLUMNS") {
+            var n2 = p.spanSplitColumnCount;
+            if (typeof n2 !== "number") n2 = einst.textColumnCount;
+            n2 = Math.min(n2, einst.textColumnCount);
+            breite = n2 * breite + (n2 - 1) * einst.textColumnGutter;
+        }
+    } catch (err3) {}
+    return {
+        s: p.parentStory.id, a: p.index, text: text, x: x, e: e, b: b, kein: kein,
+        breite: breite, links: p.leftIndent, rechts: p.rightIndent, erste: p.firstLineIndent,
+        frei: frei, zeilenJetzt: p.lines.length, zab: zab, groesse: groesse,
+        ausrichtung: String(p.justification)
+    };
+}
+
+// { s, a, glatt, brueche: [Stellen im geglätteten Text], zeilen } — tauscht nur Leerzeichen ↔ Zeilenumbruch.
+function satzUmbruch(arg) {
+    var doc = dwbDok(), st = doc.stories.itemByID(arg.s);
+    if (!st.isValid || arg.a >= st.length) throw new Error("Die Überschrift gibt es nicht mehr. Bitte neu berechnen.");
+    var p = st.characters[arg.a].paragraphs[0], text = satzAbsatzText(p), i;
+    if (p.index !== arg.a) throw new Error("Der Text hat sich geändert. Bitte neu berechnen.");
+
+    // Erst die alten Umbrüche zurück (wie logik.glatt), dann die neuen setzen.
+    var weg = [], zuLeer = [], neu = [];
+    for (i = 0; i < text.length; i++) {
+        if (text.charAt(i) !== "\n") { neu.push(text.charAt(i)); continue; }
+        var davor = neu.length ? neu[neu.length - 1] : "", danach = text.charAt(i + 1);
+        if (davor === " " || davor === "-" || davor === "\u00AD" || danach === " " || danach === "\n") weg.push(i);
+        else { zuLeer.push(i); neu.push(" "); }
+    }
+    // Verglichen wird ohne Umbrüche: so lässt sich nacheinander jede Variante anklicken.
+    if (arg.glatt !== undefined && neu.join("") !== arg.glatt) throw new Error("Der Text hat sich geändert. Bitte neu berechnen.");
+    var ziel = neu.slice(0);
+    for (i = 0; i < arg.brueche.length; i++) ziel[arg.brueche[i]] = "\n";
+    if (ziel.join("") === text) return { geaendert: false, zeilen: p.lines.length };
+
+    var vorherUeber = st.textContainers[st.textContainers.length - 1].overflows;
+    try {
+        dwbEinSchritt(SATZ_SCHRITT, function () {
+            var k;
+            // Gleichlanger Tausch zuerst, Löschungen von hinten: so bleiben die Stellen gültig.
+            for (k = 0; k < zuLeer.length; k++) st.characters[arg.a + zuLeer[k]].contents = " ";
+            for (k = weg.length - 1; k >= 0; k--) st.characters[arg.a + weg[k]].remove();
+            for (k = 0; k < arg.brueche.length; k++) {
+                var c = st.characters[arg.a + arg.brueche[k]];
+                if (String(c.contents) !== " ") throw new Error("Unerwartetes Zeichen an der Umbruchstelle.");
+                c.contents = SpecialCharacters.FORCED_LINE_BREAK;
+            }
+        });
+    } catch (e) {
+        if (doc.undoName === SATZ_SCHRITT) doc.undo();
+        throw e;
+    }
+    var nachher = st.characters[arg.a].paragraphs[0].lines.length;
+    var ueber = st.textContainers[st.textContainers.length - 1].overflows;
+    // Zurücksetzen (ohne Brüche) gilt immer; eine Variante nur, wenn sie wirklich so in den Rahmen passt.
+    if (arg.brueche.length && (nachher !== arg.zeilen || (ueber && !vorherUeber))) {
+        if (doc.undoName === SATZ_SCHRITT) doc.undo();
+        throw new Error("Diese Variante passt nicht in den Rahmen, nichts geändert.");
+    }
+    return { geaendert: true, zeilen: nachher };
+}
+
+// Umbrüche des gewählten Absatzes entfernen (geht auch, wenn er überläuft).
+function satzZuruecksetzen() {
+    var p = satzAbsatz();
+    return satzUmbruch({ s: p.parentStory.id, a: p.index, brueche: [] });
+}

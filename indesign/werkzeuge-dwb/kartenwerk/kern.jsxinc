@@ -1,0 +1,543 @@
+// Kartenwerk dwb: ExtendScript-Teil (braucht basis.jsxinc). Liest die Liste, setzt Karten, exportiert, schießt aus.
+// Die Vorlage wird nur gelesen; gearbeitet wird in einer Kopie.
+
+var KW_MUSTER = /<<[^<>\r\n]+>>|\u00AB[^\u00AB\u00BB\r\n]+\u00BB/;
+// Zeichen ohne Breite (bedingter Trennstrich, Marken der Datenzusammenführung): ExtendScript verliert sie beim
+// Auswerten von Quelltext. Auf dem Weg durchs Bedienfeld stehen sie darum 1:1 als \u0001 im Text.
+var KW_UNSICHTBAR = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]/g;
+
+function kwLesen(arg) {
+    return dwbShell("/usr/bin/python3 -I " + dwbQuote(arg.helfer) + " " + dwbQuote(arg.pfad));
+}
+
+// ------------------------------------------------------------------ Vorlage untersuchen
+function kwIstQR(o) {
+    return dwbTrim(o.name).toLowerCase() === "qr" || dwbTrim(o.label).toLowerCase() === "qr";
+}
+
+function kwObjekte(seite) {
+    var alle = seite.allPageItems, aus = [], i;
+    for (i = 0; i < alle.length; i++) aus.push(alle[i].getElements()[0]);
+    return aus;
+}
+
+// Felder der InDesign-Datenzusammenführung (Vorschau an oder aus) gelten als <<Feldname>>.
+// → { Story-ID: [[von, bis, "<<Feld>>"]] }, je Story von hinten nach vorn.
+function kwFelder(doc) {
+    var aus = {}, i, p, id, von, ph = doc.dataMergeTextPlaceholders;
+    for (i = 0; i < ph.length; i++) {
+        p = ph[i]; id = p.parentStory.id; von = p.storyOffset.index;
+        if (!aus[id]) aus[id] = [];
+        aus[id].push([von, von + p.length, "<<" + p.field.fieldName + ">>"]);
+    }
+    for (id in aus) aus[id].sort(function (a, b) { return b[0] - a[0]; });
+    return aus;
+}
+
+// Rahmen mit dem QR-Feld der Datenzusammenführung → { Objekt-ID: true }.
+function kwFeldQR(doc) {
+    var aus = {}, i, o;
+    for (i = 0; i < doc.dataMergeQrcodePlaceholders.length; i++) {
+        o = doc.dataMergeQrcodePlaceholders[i].placeholderPageItem.getElements()[0];
+        if (o.constructor.name === "EPS" || o.constructor.name === "PDF" || o.constructor.name === "Image") o = o.parent;
+        aus[o.id] = true;
+    }
+    return aus;
+}
+
+// Text einer Story, wie ihn die Füll-Logik sieht.
+function kwQuelltext(story, felder) {
+    var t = String(story.contents), f = felder[story.id] || [], i;
+    for (i = 0; i < f.length; i++) t = t.substring(0, f[i][0]) + f[i][2] + t.substring(f[i][1]);
+    return t.replace(KW_UNSICHTBAR, "\u0001");
+}
+
+// Textrahmen mit Platzhaltern in Seitenreihenfolge, je Textabschnitt einmal.
+function kwRahmen(doc, felder) {
+    var aus = [], gesehen = {}, i, j;
+    for (i = 0; i < doc.pages.length; i++) {
+        var o = kwObjekte(doc.pages[i]);
+        for (j = 0; j < o.length; j++) {
+            if (o[j].constructor.name !== "TextFrame") continue;
+            var story = o[j].parentStory;
+            if (gesehen[story.id] || !(felder[story.id] || KW_MUSTER.test(String(story.contents)))) continue;
+            gesehen[story.id] = true;
+            aus.push({ rahmen: o[j], story: story });
+        }
+    }
+    return aus;
+}
+
+function kwVorlage() {
+    var doc = dwbDok(), p = doc.documentPreferences, probleme = [], i, j, k;
+    function ernst(t) { probleme.push({ stufe: "ernst", text: t }); }
+    function warn(t) { probleme.push({ stufe: "warn", text: t }); }
+
+    if (doc.pages.length > 2) ernst("Die Vorlage hat " + doc.pages.length + " Seiten. Erlaubt sind Vorderseite und ggf. Rückseite.");
+    for (i = 0; i < doc.fonts.length; i++)
+        if (doc.fonts[i].status !== FontStatus.INSTALLED) ernst("Schrift fehlt: " + String(doc.fonts[i].name).replace("\t", " "));
+
+    var felder = kwFelder(doc), feldQR = kwFeldQR(doc), rahmen = kwRahmen(doc, felder), texte = [], drin = {};
+    for (i = 0; i < rahmen.length; i++) { texte.push(kwQuelltext(rahmen[i].story, felder)); drin[rahmen[i].story.id] = true; }
+    // Ein Feld, das niemand füllt, druckte die Angaben der Vorschau-Person auf jede Karte.
+    for (k in felder)
+        if (!drin[k]) {
+            ernst("Ein Feld der Datenzusammenführung liegt auf der Musterseite, Montagefläche oder in einer Tabelle. Bitte in einen normalen Textrahmen auf die Seite holen.");
+            break;
+        }
+    if (doc.dataMergeImagePlaceholders.length) ernst("Bildfelder der Datenzusammenführung kann Kartenwerk nicht füllen. Bitte durch feste Bilder ersetzen.");
+
+    var qr = 0, uebernommen = {};
+    for (i = 0; i < doc.pages.length; i++) {
+        var o = kwObjekte(doc.pages[i]);
+        for (j = 0; j < o.length; j++) {
+            try { if (o[j].overriddenMasterPageItem) uebernommen[o[j].overriddenMasterPageItem.id] = true; } catch (e) {}
+            if (!kwIstQR(o[j]) && !feldQR[o[j].id]) continue;
+            var art = o[j].constructor.name;
+            if (art === "Rectangle" || art === "Oval" || art === "Polygon") qr++;
+            else ernst("„QR“ muss ein leerer Grafikrahmen sein, kein " + art + ".");
+        }
+    }
+    for (i = 0; i < doc.pages.length; i++) {
+        var muster = doc.pages[i].appliedMaster;
+        if (!muster) continue;
+        var m = muster.allPageItems;
+        for (j = 0; j < m.length; j++) {
+            var e1 = m[j].getElements()[0];
+            if (uebernommen[e1.id]) continue;
+            if (kwIstQR(e1) || (e1.constructor.name === "TextFrame" && KW_MUSTER.test(String(e1.parentStory.contents)))) {
+                ernst("Platzhalter oder QR-Rahmen liegen auf der Musterseite. Bitte mit Cmd+Shift-Klick auf die Seite holen.");
+                i = doc.pages.length;
+                break;
+            }
+        }
+    }
+    for (i = 0; i < doc.stories.length; i++) {
+        var tab = doc.stories[i].tables;
+        for (j = 0; j < tab.length; j++) {
+            var z = tab[j].cells.everyItem().contents;
+            if (!(z instanceof Array)) z = [z];
+            for (k = 0; k < z.length; k++)
+                if (KW_MUSTER.test(String(z[k]))) { ernst("Platzhalter in Tabellen werden nicht gefüllt. Bitte in normale Textrahmen setzen."); k = z.length; j = tab.length; }
+        }
+    }
+    for (i = 0; i < doc.links.length; i++) {
+        var l = doc.links[i];
+        if (l.status !== LinkStatus.LINK_MISSING) continue;
+        var imQR = false;
+        if (l.parent.constructor.name === "Document") continue;   // Datenquelle der Datenzusammenführung
+        try { imQR = kwIstQR(l.parent.parent) || feldQR[l.parent.parent.id]; } catch (e2) {}
+        if (!imQR) warn("Verknüpfung fehlt: " + l.name);
+    }
+    if (!rahmen.length && !qr) ernst("Keine <<Platzhalter>> und kein Rahmen namens „QR“ im Dokument. Das ist noch keine Vorlage.");
+    else if (!qr) warn("Kein Rahmen namens „QR“: Die Karten bekommen keinen QR-Code.");
+
+    return {
+        name: String(doc.name), seiten: doc.pages.length, breite: p.pageWidth, hoehe: p.pageHeight,
+        anschnitt: Math.max(p.documentBleedTopOffset, p.documentBleedBottomOffset,
+                            p.documentBleedInsideOrLeftOffset, p.documentBleedOutsideOrRightOffset),
+        texte: texte, qr: qr, probleme: probleme
+    };
+}
+
+// ------------------------------------------------------------------ Werkzeuge für die Vorlage
+function kwPlatzhalter(arg) {
+    dwbDok();
+    var s = app.selection.length === 1 ? app.selection[0] : null;
+    if (!s || !s.hasOwnProperty("baseline")) throw new Error("Bitte erst den Textcursor an die gewünschte Stelle setzen.");
+    dwbEinSchritt("Platzhalter einfügen", function () { s.contents = "<<" + arg.name + ">>"; });
+    return true;
+}
+
+function kwQRMarke() {
+    dwbDok();
+    var s = app.selection.length === 1 ? app.selection[0] : null;
+    var art = s ? s.constructor.name : "";
+    if (art !== "Rectangle" && art !== "Oval" && art !== "Polygon")
+        throw new Error("Bitte genau einen Grafikrahmen auswählen (keinen Text, keine Gruppe).");
+    dwbEinSchritt("QR-Rahmen markieren", function () { s.name = "QR"; s.label = "QR"; });
+    return true;
+}
+
+// ------------------------------------------------------------------ Härtefall-Leiter
+function kwZeilen(text) {
+    var aus = [], a = 0, i, c;
+    for (i = 0; i <= text.length; i++) {
+        c = text.charAt(i);
+        if (i === text.length || c === "\r" || c === "\n") { aus.push([a, i]); a = i + 1; }
+    }
+    return aus;
+}
+
+function kwUeber(story) {
+    var c = story.textContainers, i;
+    for (i = 0; i < c.length; i++) if (c[i].overflows) return true;
+    return false;
+}
+
+// 0 = steht in einer Zeile, 1 = im Übersatz, 2 = bricht ungewollt um
+function kwStand(story, zeilen, i) {
+    var von = zeilen[i][0], bis = zeilen[i][1], text = String(story.contents);
+    while (bis > von && text.charAt(bis - 1) === " ") bis--;
+    if (bis <= von) return 0;
+    if (story.characters[von].lines[0].index !== story.characters[bis - 1].lines[0].index) return 2;
+    try { var b = story.characters[bis - 1].baseline; } catch (e) { return 1; }
+    return 0;
+}
+
+// Die Zeilen mit Werten, die nicht passen.
+function kwSchlecht(story, wert) {
+    var zeilen = kwZeilen(String(story.contents)), um = [], raus = [], alle = [], i, s;
+    for (i = 0; i < wert.length; i++) {
+        if (!wert[i]) continue;
+        alle.push(i);
+        s = kwStand(story, zeilen, i);
+        if (s === 2) um.push(i); else if (s === 1) raus.push(i);
+    }
+    if (um.length) return um;
+    if (kwUeber(story)) return raus.length ? raus : alle;
+    return [];
+}
+
+function kwBrichtSonst(story, zeilen, wert, ausser1, ausser2) {
+    for (var i = 0; i < wert.length; i++)
+        if (wert[i] && i !== ausser1 && i !== ausser2 && kwStand(story, zeilen, i) === 2) return true;
+    return false;
+}
+
+// Stufe 1: an einer sinnvollen Stelle umbrechen – nur wenn der Rahmen dafür Platz hat.
+function kwUmbrechen(story, wert, brueche, bericht) {
+    var schlecht = kwSchlecht(story, wert), versatz = 0, n, j;
+    for (n = 0; n < schlecht.length; n++) {
+        var i = schlecht[n] + versatz;
+        var zeilen = kwZeilen(String(story.contents));
+        var text = String(story.contents).substring(zeilen[i][0], zeilen[i][1]);
+        // Tabellarische Zeilen ohne hängenden Einzug nicht brechen: Die Folgezeile stünde unter der Beschriftung.
+        if (text.indexOf("\t") >= 0 && story.characters[zeilen[i][0]].paragraphs[0].firstLineIndent >= 0) continue;
+        for (j = 0; j < brueche[i].length; j++) {
+            var von = zeilen[i][0] + brueche[i][j].von, bis = zeilen[i][0] + brueche[i][j].bis;
+            var alt = String(story.contents).substring(von, bis);
+            if (bis > von) story.characters.itemByRange(von, bis - 1).texts[0].contents = "\n";
+            else story.insertionPoints[von].contents = "\n";
+            var neu = kwZeilen(String(story.contents));
+            wert.splice(i + 1, 0, true);
+            if (kwStand(story, neu, i) === 0 && kwStand(story, neu, i + 1) === 0 &&
+                (!kwUeber(story) || kwBrichtSonst(story, neu, wert, i, i + 1))) {
+                brueche.splice(i, 1, [], []);
+                versatz++;
+                bericht.push({ art: "Umbruch", zeile: text });
+                break;
+            }
+            wert.splice(i + 1, 1);
+            if (bis > von) story.characters[von].contents = alt;
+            else story.characters[von].remove();
+        }
+    }
+}
+
+// Stufe 2 und 3: Laufweite bis −15, dann Schriftgrad bis 85 % – immer für den ganzen Absatz.
+var KW_STUFEN = [[-5, 1], [-10, 1], [-15, 1], [-15, 0.975], [-15, 0.95], [-15, 0.925], [-15, 0.9], [-15, 0.875], [-15, 0.85]];
+
+function kwAbsatzSchrumpfen(story, wert, absatz, bericht) {
+    var p = story.paragraphs[absatz], start = p.index, ende = start + p.characters.length;
+    var t = p.textStyleRanges.everyItem().getElements(), bereiche = [], i, n;
+    for (i = 0; i < t.length; i++) {
+        var a = Math.max(start, t[i].index), b = Math.min(ende, t[i].index + t[i].length);
+        if (b <= a) continue;
+        var z = story.characters[a];
+        bereiche.push({ a: a, b: b - 1, grad: z.pointSize, weite: z.tracking,
+                        abstand: z.leading === Leading.AUTO ? z.pointSize * z.autoLeading / 100 : null });
+    }
+    function passt() {
+        var zeilen = kwZeilen(String(story.contents)), j, andere = false, hier = true;
+        for (j = 0; j < wert.length; j++) {
+            if (!wert[j]) continue;
+            var drin = zeilen[j][0] >= start && zeilen[j][0] < ende, s = kwStand(story, zeilen, j);
+            if (drin && s !== 0) hier = false;
+            if (!drin && s === 2) andere = true;
+        }
+        return hier && (!kwUeber(story) || andere);
+    }
+    var stufe = null;
+    for (n = 0; n < KW_STUFEN.length && !stufe; n++) {
+        var weite = KW_STUFEN[n][0], faktor = KW_STUFEN[n][1];
+        for (i = 0; i < bereiche.length; i++) {
+            var r = bereiche[i], bereich = story.characters.itemByRange(r.a, r.b);
+            // −15 ist die Untergrenze; engere Vorlagenwerte bleiben, wie sie sind.
+            bereich.tracking = Math.min(r.weite, Math.max(-15, r.weite + weite));
+            if (faktor < 1) {
+                if (r.abstand !== null) bereich.leading = r.abstand + "pt";   // Zeilenabstand halten
+                bereich.pointSize = (r.grad * faktor) + "pt";
+            }
+        }
+        if (passt()) stufe = KW_STUFEN[n];
+    }
+    if (!stufe) return;   // bleibt auf −15 und 85 %; gemeldet wird „passt nicht“
+    var was = stufe[1] < 1 ? "Laufweite " + stufe[0] + ", Schriftgrad " + String(Math.round(stufe[1] * 1000) / 10).replace(".", ",") + " %"
+                           : "Laufweite " + stufe[0];
+    bericht.push({ art: was, zeile: String(p.contents).replace(/[\r\n]+/g, " ") });
+}
+
+function kwEinpassenText(story, auftrag, bericht) {
+    var wert = [], brueche = [], i;
+    for (i = 0; i < auftrag.zeilen.length; i++) {
+        wert.push(auftrag.zeilen[i].wert);
+        brueche.push(auftrag.zeilen[i].brueche.slice(0));
+    }
+    if (!kwSchlecht(story, wert).length && !kwUeber(story)) return;
+    kwUmbrechen(story, wert, brueche, bericht);
+    var schlecht = kwSchlecht(story, wert);
+    if (schlecht.length) {
+        var zeilen = kwZeilen(String(story.contents)), absaetze = [], gesehen = {}, text = String(story.contents);
+        for (i = 0; i < schlecht.length; i++) {
+            var nr = text.substring(0, zeilen[schlecht[i]][0]).split("\r").length - 1;
+            if (!gesehen[nr]) { gesehen[nr] = true; absaetze.push(nr); }
+        }
+        for (i = 0; i < absaetze.length; i++) kwAbsatzSchrumpfen(story, wert, absaetze[i], bericht);
+        if (kwSchlecht(story, wert).length) kwUmbrechen(story, wert, brueche, bericht);
+    }
+    var rest = kwSchlecht(story, wert);
+    if (rest.length || kwUeber(story)) {
+        var z = kwZeilen(String(story.contents)), i0 = rest.length ? rest[0] : 0;
+        bericht.push({ art: "passt nicht", ernst: true, zeile: String(story.contents).substring(z[i0][0], z[i0][1]) });
+    }
+}
+
+// ------------------------------------------------------------------ Karten setzen
+function kwFrei(ordner, basis, endung) {
+    var f = new File(ordner + "/" + basis + endung), n = 2;
+    while (f.exists) f = new File(ordner + "/" + basis + "_" + (n++) + endung);
+    return f;
+}
+
+function kwErsetze(story, von, bis, text) {
+    if (bis <= von) { if (text !== "") story.insertionPoints[von].contents = text; return; }
+    var bereich = story.characters.itemByRange(von, bis - 1);
+    if (text === "") bereich.remove();
+    else bereich.texts[0].contents = text;
+}
+
+function kwTextFuellen(story, auftrag, bericht) {
+    var i;
+    for (i = 0; i < auftrag.edits.length; i++) {          // von hinten nach vorn sortiert
+        var e = auftrag.edits[i];
+        kwErsetze(story, e.von, e.bis, e.text);
+    }
+    if (String(story.contents).replace(KW_UNSICHTBAR, "\u0001") !== auftrag.soll) {
+        bericht.push({ art: "Text weicht von der Liste ab", ernst: true, zeile: String(story.contents).substring(0, 60) });
+        return;
+    }
+    kwEinpassenText(story, auftrag, bericht);
+}
+
+function kwQRSetzen(doc, rahmen, a) {
+    while (rahmen.graphics.length) rahmen.graphics[0].remove();
+    rahmen.createPlainTextQRCode(a, doc.swatches.item("Black"));
+}
+
+function kwFuellen(doc, personen) {
+    var i, j, k, p;
+    if (doc.documentPreferences.facingPages) doc.documentPreferences.facingPages = false;
+    try { doc.adjustLayoutPreferences.enableAdjustLayout = false; } catch (e0) {}
+    for (i = 0; i < doc.layers.length; i++) doc.layers[i].locked = false;
+
+    var felder = kwFelder(doc), feldQR = kwFeldQR(doc);
+    try { doc.dataMergeProperties.removeDataSource(); } catch (e2) {}   // sonst könnte die Vorschau den Text zurückholen
+    var n = doc.pages.length, rahmen = kwRahmen(doc, felder);
+    for (k = 0; k < rahmen.length; k++) {
+        var tc = rahmen[k].story.textContainers;
+        for (j = 0; j < tc.length; j++) {
+            tc[j].locked = false;
+            // Feste Rahmenmaße wie in der Vorlage, sonst wüchse der Rahmen statt zu melden.
+            try { tc[j].textFramePreferences.autoSizingType = AutoSizingTypeEnum.OFF; } catch (e1) {}
+        }
+        var f = felder[rahmen[k].story.id] || [];
+        for (j = 0; j < f.length; j++) kwErsetze(rahmen[k].story, f[j][0], f[j][1], f[j][2]);
+        var abs = rahmen[k].story.paragraphs;
+        for (j = 0; j < abs.length; j++) if (KW_MUSTER.test(String(abs[j].contents))) abs[j].hyphenation = false;   // Namen nie trennen
+        rahmen[k].rahmen.insertLabel("dwbKw", String(k));
+    }
+    for (i = 0; i < n; i++) {
+        var o = kwObjekte(doc.pages[i]);
+        for (j = 0; j < o.length; j++)
+            if (kwIstQR(o[j]) || feldQR[o[j].id]) { o[j].locked = false; o[j].insertLabel("dwbKwQR", "1"); }
+    }
+    // Erst alle unberührten Seiten kopieren, dann füllen.
+    for (p = 0; p < personen.length; p++)
+        for (i = 0; i < n; i++)
+            doc.pages[i].duplicate(LocationOptions.AT_END).insertLabel("dwbKwPerson", p + "|" + personen[p].datei);
+    for (i = n - 1; i >= 0; i--) doc.pages[i].remove();
+
+    var berichte = [];
+    for (p = 0; p < personen.length; p++) {
+        var bericht = [];
+        for (i = 0; i < n; i++) {
+            var vorher = bericht.length;
+            var objekte = kwObjekte(doc.pages[p * n + i]);
+            for (j = 0; j < objekte.length; j++) {
+                if (!objekte[j].isValid) continue;   // der alte Inhalt eines QR-Rahmens ist schon entfernt
+                var nr = objekte[j].extractLabel("dwbKw");
+                if (nr !== "") kwTextFuellen(objekte[j].parentStory, personen[p].stories[Number(nr)], bericht);
+                if (objekte[j].extractLabel("dwbKwQR") === "1") kwQRSetzen(doc, objekte[j], personen[p].qr);
+            }
+            if (i > 0) for (j = vorher; j < bericht.length; j++) bericht[j].hinten = true;
+        }
+        berichte.push(bericht);
+        // Rote Personen bleiben im Dokument markiert, damit „Nur Nutzenbogen“ sie nennen kann.
+        for (j = 0; j < bericht.length; j++)
+            if (bericht[j].ernst) { for (i = 0; i < n; i++) doc.pages[p * n + i].insertLabel("dwbKwRot", "1"); break; }
+    }
+    return berichte;
+}
+
+function kwSetzen(arg) {
+    var vorlage = dwbDok();
+    if (!new Folder(arg.ordner).exists) throw new Error("Den Ausgabeordner gibt es nicht: " + arg.ordner);
+    var datei = kwFrei(arg.ordner, arg.name, ".indd");
+    vorlage.saveACopy(datei);
+    var doc = app.open(datei), redraw = app.scriptPreferences.enableRedraw, berichte;
+    try {
+        app.scriptPreferences.enableRedraw = false;
+        berichte = dwbEinSchritt("Visitenkarten setzen", function () { return kwFuellen(doc, arg.personen); });
+        doc.save(datei);
+    } catch (e) {
+        doc.close(SaveOptions.NO);
+        datei.remove();
+        throw e;
+    } finally {
+        app.scriptPreferences.enableRedraw = redraw;
+    }
+    return { datei: datei.fsName, dok: doc.id, berichte: berichte };
+}
+
+// ------------------------------------------------------------------ Ausgabe
+// Das Sammeldokument per ID (Pfadvergleich scheitert an der Umlaut-Schreibweise des Dateisystems), sonst das aktive.
+function kwDok(id) {
+    if (!id) return dwbDok();
+    var doc = app.documents.itemByID(id);
+    if (!doc.isValid) throw new Error("Das Sammeldokument ist nicht mehr geöffnet.");
+    return doc;
+}
+
+function kwPersonen(doc) {
+    var aus = [], nach = {}, i, j;
+    for (i = 0; i < doc.pages.length; i++) {
+        var marke = String(doc.pages[i].extractLabel("dwbKwPerson"));
+        if (!marke) continue;
+        var nr = marke.split("|")[0];
+        if (!nach[nr]) {
+            nach[nr] = { nr: Number(nr), datei: marke.substring(nr.length + 1), seiten: [], uebersatz: false,
+                         rot: doc.pages[i].extractLabel("dwbKwRot") === "1" };
+            aus.push(nach[nr]);
+        }
+        nach[nr].seiten.push(i + 1);
+        var o = kwObjekte(doc.pages[i]);
+        for (j = 0; j < o.length; j++)
+            if (o[j].constructor.name === "TextFrame" && o[j].overflows) nach[nr].uebersatz = true;
+    }
+    if (!aus.length) throw new Error("Das ist kein Sammeldokument aus dem Kartenwerk. Bitte das Sammeldokument nach vorn holen.");
+    return aus;
+}
+
+function kwSeiten(arg) {
+    var doc = kwDok(arg.dok), p = doc.documentPreferences;
+    return {
+        name: String(doc.name), breite: p.pageWidth, hoehe: p.pageHeight,
+        anschnitt: Math.max(p.documentBleedTopOffset, p.documentBleedBottomOffset,
+                            p.documentBleedInsideOrLeftOffset, p.documentBleedOutsideOrRightOffset),
+        ordner: doc.saved ? doc.filePath.fsName : "",
+        personen: kwPersonen(doc)
+    };
+}
+
+// { dok, seite } → Seite im Sammeldokument zeigen.
+function kwZeige(arg) {
+    var doc = kwDok(arg.dok);
+    if (!doc.windows.length) doc.windows.add();
+    app.activeDocument = doc;
+    doc.windows[0].activePage = doc.pages[arg.seite - 1];
+    return true;
+}
+
+// PDF ohne Marken mit festem Anschnitt. Alles, was den Druck verfälschen kann (RGB-Wandlung, Neuberechnen,
+// weggelassene PDFs), wird fest gesetzt; die Exporteinstellungen des Nutzers kommen danach zurück.
+function kwPdf(doc, datei, seiten, anschnitt) {
+    var p = app.pdfExportPreferences, alt = [], i;
+    var werte = [   // Reihenfolge zählt: erst der Standard, dann die Farbe
+        ["standardsCompliance", PDFXStandards.NONE], ["pdfColorSpace", PDFColorSpace.UNCHANGED_COLOR_SPACE],
+        ["includeICCProfiles", ICCProfiles.INCLUDE_NONE],
+        ["colorBitmapSampling", Sampling.NONE], ["grayscaleBitmapSampling", Sampling.NONE], ["monochromeBitmapSampling", Sampling.NONE],
+        ["omitBitmaps", false], ["omitEPS", false], ["omitPDF", false],
+        ["pageRange", seiten], ["useDocumentBleedWithPDF", false], ["bleedTop", anschnitt], ["bleedBottom", anschnitt],
+        ["bleedInside", anschnitt], ["bleedOutside", anschnitt], ["cropMarks", false], ["bleedMarks", false],
+        ["registrationMarks", false], ["colorBars", false], ["pageInformationMarks", false], ["exportReaderSpreads", false],
+        ["viewPDF", false], ["exportWhichLayers", ExportLayerOptions.EXPORT_VISIBLE_PRINTABLE_LAYERS], ["exportLayers", false]];
+    for (i = 0; i < werte.length; i++) alt.push(p[werte[i][0]]);
+    try {
+        for (i = 0; i < werte.length; i++) p[werte[i][0]] = werte[i][1];
+        doc.exportFile(ExportFormat.PDF_TYPE, datei, false);
+    } finally {
+        for (i = 0; i < werte.length; i++) { try { p[werte[i][0]] = alt[i]; } catch (e) {} }
+    }
+}
+
+// Freigabe-PDF je Person im Endformat.
+function kwFreigabe(arg) {
+    var doc = kwDok(arg.dok), personen = kwPersonen(doc), namen = [], i;
+    for (i = 0; i < personen.length; i++) {
+        var pr = personen[i], f = kwFrei(arg.ordner, pr.datei + (dwbHat(arg.ernst, pr.nr) ? "_PRÜFEN" : ""), ".pdf");
+        kwPdf(doc, f, "+" + pr.seiten.join(",+"), 0);
+        namen.push(f.displayName);
+    }
+    return namen;
+}
+
+// { dok, ordner, name, seiten: [Seitenzahlen], plan, anschnitt } → Nutzenbogen-PDF.
+function kwBogen(arg) {
+    var doc = kwDok(arg.dok), plan = arg.plan;
+    var druck = kwFrei(arg.ordner, arg.name + "_temp", ".pdf");
+    var ziel = kwFrei(arg.ordner, arg.name, ".pdf");
+    var pp = app.pdfPlacePreferences, altCrop = pp.pdfCrop, altNr = pp.pageNumber, altDurch = pp.transparentBackground;
+    var redraw = app.scriptPreferences.enableRedraw, bogen = null, s, i;
+    try {
+        app.scriptPreferences.enableRedraw = false;
+        kwPdf(doc, druck, "+" + arg.seiten.join(",+"), arg.anschnitt);
+        bogen = app.documents.add(false);
+        var dp = bogen.documentPreferences;
+        dp.facingPages = false;
+        dp.pageWidth = plan.bogenB;
+        dp.pageHeight = plan.bogenH;
+        dp.pagesPerDocument = plan.seiten.length;
+        dp.documentBleedUniformSize = true;
+        dp.documentBleedTopOffset = 0;
+        var nichts = bogen.swatches.item("None"), passer = bogen.swatches.item("Registration");
+        pp.pdfCrop = PDFCrop.CROP_BLEED;
+        pp.transparentBackground = true;
+        for (s = 0; s < plan.seiten.length; s++) {
+            var seite = bogen.pages[s], pb = seite.bounds, plaetze = plan.seiten[s];
+            for (i = 0; i < plaetze.length; i++) {
+                var platz = plaetze[i], r = platz.rahmen;
+                var rahmen = seite.rectangles.add({ geometricBounds: [pb[0] + r[0], pb[1] + r[1], pb[0] + r[2], pb[1] + r[3]],
+                    fillColor: nichts, strokeColor: nichts, strokeWeight: 0 });
+                pp.pageNumber = platz.quelle;
+                var bild = rahmen.place(druck)[0], g = bild.geometricBounds;
+                bild.move(undefined, [pb[1] + platz.x - arg.anschnitt - g[1], pb[0] + platz.y - arg.anschnitt - g[0]]);
+            }
+            for (i = 0; i < plan.marken.length; i++) {
+                var m = plan.marken[i];
+                var linie = seite.graphicLines.add({ geometricBounds: [pb[0] + m[1], pb[1] + m[0], pb[0] + m[3], pb[1] + m[2]] });
+                linie.strokeWeight = 0.25;
+                linie.strokeColor = passer;
+            }
+        }
+        kwPdf(bogen, ziel, PageRange.ALL_PAGES, 0);
+    } finally {
+        if (bogen) bogen.close(SaveOptions.NO);
+        if (druck.exists) druck.remove();
+        pp.pdfCrop = altCrop;
+        pp.pageNumber = altNr;
+        pp.transparentBackground = altDurch;
+        app.scriptPreferences.enableRedraw = redraw;
+    }
+    return ziel.fsName;
+}

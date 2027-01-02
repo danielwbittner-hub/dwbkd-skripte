@@ -28,7 +28,7 @@ Illustrator sind aufwändiger – die beiliegende Anleitung führt dort Klick f�
 
 ## Inhalt
 
-- [Adobe InDesign](#adobe-indesign) – 4 UXP-Bedienfelder, 37 Skripte, 3 Satz-Werkzeuge
+- [Adobe InDesign](#adobe-indesign) – 9 UXP-Bedienfelder, 37 Skripte, 3 Satz-Werkzeuge
 - [Adobe Illustrator](#adobe-illustrator) – 2 CEP-Bedienfelder, 7 Werkzeuge
 - [Adobe Acrobat](#adobe-acrobat) – Druckvorstufen-Plug-in (Menü „dwb“)
 
@@ -50,6 +50,19 @@ Installer und Anleitung.
 | **Export dwb** | `export-dwb.zip` | Beliebig viele eigene Export-Knöpfe für PDF, JPG und PNG – jeder Knopf ein fertiger Export ohne Dialog. Zielordner, Dateiname mit Platzhaltern, Umfang, Farbraum und Größe stehen einmalig in den Einstellungen. |
 | **Prüfung dwb** | `pruefung-dwb.zip` | Reinzeichnungs-Ampel: ein Klick prüft auf Übersatztext, fehlende/geänderte Verknüpfungen, RGB-Bilder, zu geringe Auflösung, Haarlinien und Objekte außerhalb des Anschnitts. Klick auf einen Fund wählt das Objekt aus und passt es ins Fenster ein. |
 | **Skripte dwb** | `skripte-dwb.zip` | Eigene Ablage zum Anklicken: Skripte und InDesign-Menübefehle als Knöpfe mit Symbol (71 zur Wahl) und Farbe, mit fertigen Ordnern zum Ausrichten und für Rahmen und Objekte, bis zu fünf frei platzierbare Panels, Presets als Datei, in verschachtelten Ordnern, als Kacheln oder Liste, per Ziehen sortierbar. Bis zu zwölf Knöpfe lassen sich auf Tastenkürzel legen. Mit Sperre gegen versehentliches Verschieben. macOS (Windows folgt). |
+
+### Werkzeuge (je ein eigenes Bedienfeld)
+
+Nur für den **Mac** (ab macOS 12), getestet mit InDesign 2027. Jedes ZIP bringt seinen Installer mit;
+Anleitungen und Quelltext liegen in [`indesign/werkzeuge-dwb/`](indesign/werkzeuge-dwb).
+
+| Werkzeug | Datei | Beschreibung |
+|---|---|---|
+| **Kartenwerk dwb** | `kartenwerk-dwb.zip` | Bestellliste (CSV oder XLSX) → Visitenkarten: je Person gesetzt, mit vCard-QR-Code, Freigabe-PDF und Nutzenbogen. Zu lange Zeilen werden eingepasst oder rot gemeldet, die Vorlage bleibt unangetastet. |
+| **Augenlinie dwb** | `augenlinie-dwb.zip` | Porträtreihen: alle Augen auf eine Linie, Köpfe gleich groß. Verschoben und skaliert wird nur das Bild im Rahmen; die Gesichtserkennung läuft lokal auf dem Mac. |
+| **Gegenlese dwb** | `gegenlese-dwb.zip` | Vergleicht das offene Dokument mit einem älteren Stand und listet Text-, Maß- und Bildänderungen mit Sprung zur Stelle. Dazu PDF-Protokoll und Siegel für Maße, die sich nie ändern dürfen. |
+| **Satzmeister dwb** | `satzmeister-dwb.zip` | Prüft das Satzbild (heikle Trennungen, lockere Zeilen, Gassen, verhungerte Ausgangszeilen) und bricht Überschriften nach Sinn um. |
+| **Anzeigenweber dwb** | `anzeigenweber-dwb.zip` | Verteilt Anzeigen fester Größe auf die Seiten einer Zeitung: verschoben, nie skaliert. Mit Varianten, Festpinnen, Ausschlüssen und Belegliste. |
 
 ### Skripte
 
